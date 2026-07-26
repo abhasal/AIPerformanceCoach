@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Recover — AI Performance Coach</title>
+<meta name="description" content="AI workout recovery & nutrition planner — personalized calories, protein, hydration, electrolytes, meal plans and recovery scores from your daily workout.">
+<meta property="og:title" content="Recover — AI Performance Coach">
+<meta property="og:description" content="Log your workout, get your full recovery & nutrition plan.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%230a84ff'/><text x='50' y='68' font-size='55' text-anchor='middle'>⚡</text></svg>">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#f4f5f7; --bg2:#e9ebef; --card:rgba(255,255,255,.72); --card-border:rgba(255,255,255,.9);
+  --text:#111418; --text2:#5b6470; --text3:#8a93a0;
+  --accent:#0a84ff; --accent2:#5e5ce6; --green:#30d158; --orange:#ff9f0a; --red:#ff453a; --teal:#40c8e0; --pink:#ff375f;
+  --shadow:0 8px 32px rgba(20,30,60,.10); --ring-track:#e3e6ec;
+  --chip:#eceef2; --input-bg:rgba(255,255,255,.85); --input-border:#d8dce3;
+}
+[data-theme="dark"]{
+  --bg:#0b0d12; --bg2:#12151c; --card:rgba(28,32,42,.62); --card-border:rgba(255,255,255,.08);
+  --text:#f2f4f8; --text2:#a8b0bc; --text3:#6b7482;
+  --shadow:0 8px 32px rgba(0,0,0,.35); --ring-track:#252a35;
+  --chip:#1d222c; --input-bg:rgba(20,24,32,.8); --input-border:#2a303c;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,Inter,sans-serif;
+  background:var(--bg); color:var(--text); min-height:100vh; transition:background .3s,color .3s;
+  background-image:radial-gradient(1200px 600px at 80% -10%, rgba(94,92,230,.12), transparent 60%),
+                   radial-gradient(900px 500px at -10% 30%, rgba(10,132,255,.10), transparent 60%);
+  background-attachment:fixed;
+}
+.app{max-width:1180px;margin:0 auto;padding:0 20px 96px}
+header.top{display:flex;align-items:center;justify-content:space-between;padding:22px 0 14px;position:sticky;top:0;z-index:50;
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:19px;letter-spacing:-.02em}
+.brand .logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent2));
+  display:flex;align-items:center;justify-content:center;color:#fff;font-size:17px;box-shadow:0 4px 14px rgba(10,132,255,.35)}
+.top-actions{display:flex;gap:8px;align-items:center}
+.icon-btn{width:38px;height:38px;border-radius:12px;border:1px solid var(--card-border);background:var(--card);
+  backdrop-filter:blur(12px);cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;color:var(--text);transition:transform .15s}
+.icon-btn:hover{transform:scale(1.06)}
+nav.tabs{display:flex;gap:4px;background:var(--card);border:1px solid var(--card-border);border-radius:16px;padding:5px;
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:var(--shadow);margin:6px 0 22px;overflow-x:auto;scrollbar-width:none}
+nav.tabs::-webkit-scrollbar{display:none}
+nav.tabs button{flex:1;min-width:86px;border:0;background:transparent;color:var(--text2);font-family:inherit;font-size:13.5px;font-weight:600;
+  padding:10px 14px;border-radius:12px;cursor:pointer;white-space:nowrap;transition:all .2s}
+nav.tabs button.active{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;box-shadow:0 4px 14px rgba(10,132,255,.3)}
+.page{display:none;animation:fadeUp .35s ease}
+.page.visible{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:1fr 1fr 1fr}.g4{grid-template-columns:repeat(4,1fr)}
+@media(max-width:860px){.g3,.g4{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.g2,.g3,.g4{grid-template-columns:1fr}.app{padding:0 12px 96px}}
+.card{background:var(--card);border:1px solid var(--card-border);border-radius:20px;padding:20px;
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:var(--shadow)}
+.card h3{font-size:15px;font-weight:700;letter-spacing:-.01em;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.card h3 .sub{font-weight:500;color:var(--text3);font-size:12px;margin-left:auto}
+.muted{color:var(--text2);font-size:13px;line-height:1.55}
+.tiny{color:var(--text3);font-size:11.5px;line-height:1.5}
+.big{font-size:30px;font-weight:800;letter-spacing:-.03em}
+.chip{display:inline-flex;align-items:center;gap:5px;background:var(--chip);border-radius:99px;padding:4px 11px;font-size:12px;font-weight:600;color:var(--text2)}
+.chip.good{color:var(--green)} .chip.warn{color:var(--orange)} .chip.bad{color:var(--red)}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.field label{font-size:12.5px;font-weight:600;color:var(--text2)}
+.field input,.field select,.field textarea{
+  font-family:inherit;font-size:14.5px;color:var(--text);background:var(--input-bg);border:1px solid var(--input-border);
+  border-radius:12px;padding:11px 13px;outline:none;transition:border .2s,box-shadow .2s;width:100%;-webkit-appearance:none;appearance:none}
+.field select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8'><path d='M1 1l5 5 5-5' stroke='%238a93a0' stroke-width='2' fill='none' stroke-linecap='round'/></svg>");background-repeat:no-repeat;background-position:right 13px center;padding-right:34px}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(10,132,255,.18)}
+.btn{font-family:inherit;font-size:14.5px;font-weight:700;border:0;border-radius:14px;padding:13px 22px;cursor:pointer;transition:transform .15s,box-shadow .2s}
+.btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;box-shadow:0 6px 18px rgba(10,132,255,.35)}
+.btn.primary:hover{transform:translateY(-1px)}
+.btn.ghost{background:var(--chip);color:var(--text)}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{font-family:inherit;font-size:12.5px;font-weight:600;padding:8px 14px;border-radius:99px;border:1px solid var(--input-border);
+  background:var(--input-bg);color:var(--text2);cursor:pointer;transition:all .15s}
+.seg button.on{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border-color:transparent}
+.ring-wrap{position:relative;width:120px;height:120px;margin:0 auto}
+.ring-wrap svg{transform:rotate(-90deg)}
+.ring-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring-center .v{font-size:22px;font-weight:800;letter-spacing:-.02em}
+.ring-center .l{font-size:10.5px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+.bar{height:9px;border-radius:99px;background:var(--ring-track);overflow:hidden;margin-top:6px}
+.bar>i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .6s ease}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.stat-row{display:flex;align-items:baseline;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--ring-track);font-size:13.5px}
+.stat-row:last-child{border-bottom:0}
+.stat-row .k{color:var(--text2);font-weight:500}
+.stat-row .v{font-weight:700}
+.rec-item{display:flex;gap:11px;padding:11px 0;border-bottom:1px solid var(--ring-track);font-size:13.5px;line-height:1.5}
+.rec-item:last-child{border-bottom:0}
+.rec-item .ic{width:30px;height:30px;flex:none;border-radius:10px;background:var(--chip);display:flex;align-items:center;justify-content:center;font-size:14px}
+.meal-card{border:1px solid var(--card-border);border-radius:16px;padding:15px;background:var(--input-bg);margin-bottom:12px}
+.meal-card .head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:6px}
+.meal-card .name{font-weight:700;font-size:14.5px}
+.meal-card .slot{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--accent)}
+.macros{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+.macros span{font-size:11.5px;font-weight:600;background:var(--chip);border-radius:8px;padding:3px 9px;color:var(--text2)}
+.chat-box{display:flex;flex-direction:column;height:min(560px,68vh)}
+.chat-log{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:6px 2px 14px}
+.msg{max-width:82%;padding:11px 15px;border-radius:18px;font-size:14px;line-height:1.55;white-space:pre-wrap}
+.msg.user{align-self:flex-end;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border-bottom-right-radius:6px}
+.msg.bot{align-self:flex-start;background:var(--chip);border-bottom-left-radius:6px}
+.chat-input{display:flex;gap:8px;padding-top:10px;border-top:1px solid var(--ring-track)}
+.chat-input input{flex:1;font-family:inherit;font-size:14.5px;background:var(--input-bg);border:1px solid var(--input-border);border-radius:14px;padding:12px 15px;color:var(--text);outline:none}
+.suggest{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.suggest button{font-family:inherit;font-size:12px;padding:6px 12px;border-radius:99px;border:1px solid var(--input-border);background:var(--input-bg);color:var(--text2);cursor:pointer}
+.score-badge{width:150px;height:150px;margin:0 auto}
+canvas{max-width:100%}
+.chart-h{position:relative;height:230px}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--text);color:var(--bg);
+  padding:12px 22px;border-radius:14px;font-size:13.5px;font-weight:600;box-shadow:var(--shadow);opacity:0;transition:all .35s;z-index:99;pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.pill-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.pill-grid .p{background:var(--input-bg);border:1px solid var(--input-border);border-radius:12px;padding:9px 12px;font-size:12.5px}
+.pill-grid .p b{display:block;font-size:13px}
+.footer-note{text-align:center;margin-top:28px}
+.integr{display:flex;gap:8px;flex-wrap:wrap}
+.integr span{background:var(--input-bg);border:1px solid var(--input-border);border-radius:10px;padding:7px 13px;font-size:12.5px;font-weight:600;color:var(--text2)}
+h2.pagetitle{font-size:24px;font-weight:800;letter-spacing:-.03em;margin-bottom:4px}
+p.pagesub{color:var(--text2);font-size:13.5px;margin-bottom:18px}
+.mt{margin-top:16px}
+details.exp{margin-top:8px}
+details.exp summary{font-size:12.5px;font-weight:600;color:var(--accent);cursor:pointer;list-style:none}
+details.exp p{margin-top:6px}
+</style>
+</head>
+<body data-theme="dark">
+<div class="app">
+<header class="top">
+  <div class="brand"><div class="logo">⚡</div>Recover<span style="font-weight:400;color:var(--text3);font-size:13px;margin-left:2px">AI Performance Coach</span></div>
+  <div class="top-actions">
+    <button class="icon-btn" id="themeBtn" title="Toggle theme">☀️</button>
+    <button class="icon-btn" id="demoBtn" title="Load demo data">🎲</button>
+  </div>
+</header>
+
+<nav class="tabs" id="tabs">
+  <button data-page="dashboard" class="active">Dashboard</button>
+  <button data-page="log">Log Workout</button>
+  <button data-page="plan">Nutrition Plan</button>
+  <button data-page="meals">Meals</button>
+  <button data-page="chat">AI Chat</button>
+  <button data-page="trends">Trends</button>
+  <button data-page="profile">Profile</button>
+</nav>
+
+<!-- ============ DASHBOARD ============ -->
+<section class="page visible" id="page-dashboard">
+  <h2 class="pagetitle" id="greeting">Good morning</h2>
+  <p class="pagesub" id="dashSub">Log today's workout to generate your recovery plan.</p>
+  <div class="grid g3">
+    <div class="card" style="grid-column:1/-1">
+      <div class="row" style="flex-wrap:wrap;gap:18px">
+        <div class="score-badge"><div class="ring-wrap" style="width:150px;height:150px">
+          <svg width="150" height="150" viewBox="0 0 150 150">
+            <circle cx="75" cy="75" r="64" fill="none" stroke="var(--ring-track)" stroke-width="13"/>
+            <circle id="scoreRing" cx="75" cy="75" r="64" fill="none" stroke="var(--green)" stroke-width="13" stroke-linecap="round" stroke-dasharray="402" stroke-dashoffset="402" style="transition:stroke-dashoffset 1s ease"/>
+          </svg>
+          <div class="ring-center"><div class="v" id="scoreVal" style="font-size:34px">–</div><div class="l">Recovery</div></div>
+        </div></div>
+        <div style="flex:1;min-width:230px">
+          <h3 style="margin-bottom:6px">Recovery Score <span class="chip" id="scoreChip">no data</span></h3>
+          <p class="muted" id="scoreExplain">Your recovery score blends workout intensity, sleep, hydration, nutrition and training load into a single readiness number.</p>
+          <div class="mt" id="todayWorkoutLine" class="muted"></div>
+        </div>
+        <div style="min-width:210px" id="recoveryTimeline"></div>
+      </div>
+    </div>
+    <div class="card"><h3>Calories <span class="sub" id="calSub"></span></h3>
+      <div class="ring-wrap"><svg width="120" height="120" viewBox="0 0 120 120">
+        <circle cx="60" cy="60" r="50" fill="none" stroke="var(--ring-track)" stroke-width="11"/>
+        <circle id="calRing" cx="60" cy="60" r="50" fill="none" stroke="var(--accent)" stroke-width="11" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="314" style="transition:stroke-dashoffset 1s"/>
+      </svg><div class="ring-center"><div class="v" id="calRem">–</div><div class="l">remaining</div></div></div>
+      <div class="tiny" style="text-align:center;margin-top:10px" id="calDetail"></div>
+    </div>
+    <div class="card"><h3>Protein <span class="sub" id="proSub"></span></h3>
+      <div class="ring-wrap"><svg width="120" height="120" viewBox="0 0 120 120">
+        <circle cx="60" cy="60" r="50" fill="none" stroke="var(--ring-track)" stroke-width="11"/>
+        <circle id="proRing" cx="60" cy="60" r="50" fill="none" stroke="var(--pink)" stroke-width="11" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="314" style="transition:stroke-dashoffset 1s"/>
+      </svg><div class="ring-center"><div class="v" id="proVal">–</div><div class="l">g target</div></div></div>
+      <div class="tiny" style="text-align:center;margin-top:10px" id="proDetail"></div>
+    </div>
+    <div class="card"><h3>Hydration <span class="sub" id="hydSub"></span></h3>
+      <div class="ring-wrap"><svg width="120" height="120" viewBox="0 0 120 120">
+        <circle cx="60" cy="60" r="50" fill="none" stroke="var(--ring-track)" stroke-width="11"/>
+        <circle id="hydRing" cx="60" cy="60" r="50" fill="none" stroke="var(--teal)" stroke-width="11" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="314" style="transition:stroke-dashoffset 1s"/>
+      </svg><div class="ring-center"><div class="v" id="hydVal">–</div><div class="l">liters</div></div></div>
+      <div class="tiny" style="text-align:center;margin-top:10px" id="hydDetail"></div>
+    </div>
+    <div class="card g-span2" style="grid-column:span 2"><h3>AI Recommendations</h3><div id="recList"><p class="muted">Log a workout to get personalized guidance.</p></div></div>
+    <div class="card"><h3>Electrolytes</h3><div id="electroList"><p class="muted">–</p></div></div>
+    <div class="card"><h3>Recovery Status</h3><div id="recoveryList"><p class="muted">–</p></div></div>
+    <div class="card"><h3>Macro Split</h3><div class="chart-h" style="height:190px"><canvas id="macroChart"></canvas></div></div>
+    <div class="card"><h3>AI Insights</h3><div id="insightList"><p class="muted">Insights appear after a few logged workouts.</p></div></div>
+  </div>
+</section>
+
+<!-- ============ LOG WORKOUT ============ -->
+<section class="page" id="page-log">
+  <h2 class="pagetitle">Log Workout</h2>
+  <p class="pagesub">Enter what you did — everything else is calculated for you.</p>
+  <div class="grid g2">
+    <div class="card">
+      <h3>Workout</h3>
+      <div class="field"><label>Type</label><select id="wType">
+        <option>Running</option><option>Walking</option><option>Cycling</option><option>Strength Training</option>
+        <option>HIIT</option><option>Swimming</option><option>Hiking</option><option>Tennis</option>
+        <option>Cricket</option><option>Yoga</option><option>CrossFit</option><option>Mixed</option></select></div>
+      <div class="grid g2">
+        <div class="field"><label>Duration (min)</label><input id="wDur" type="number" value="45" min="5"></div>
+        <div class="field"><label>Distance (km, optional)</label><input id="wDist" type="number" step="0.1" placeholder="e.g. 8"></div>
+        <div class="field"><label>Avg heart rate (bpm)</label><input id="wHR" type="number" placeholder="e.g. 148"></div>
+        <div class="field"><label>Max heart rate (bpm)</label><input id="wHRmax" type="number" placeholder="e.g. 172"></div>
+        <div class="field"><label>Calories burned (optional)</label><input id="wCal" type="number" placeholder="auto-estimated"></div>
+        <div class="field"><label>Elevation gain (m)</label><input id="wElev" type="number" placeholder="0"></div>
+      </div>
+      <div class="field"><label>Intensity</label><div class="seg" id="wIntensity">
+        <button data-v="easy">Easy</button><button data-v="moderate" class="on">Moderate</button><button data-v="hard">Hard</button><button data-v="race">Race</button></div></div>
+      <div class="field"><label>Time of day</label><div class="seg" id="wTime">
+        <button data-v="morning" class="on">Morning</button><button data-v="afternoon">Afternoon</button><button data-v="evening">Evening</button></div></div>
+    </div>
+    <div class="card">
+      <h3>Conditions & Recovery Inputs</h3>
+      <div class="grid g2">
+        <div class="field"><label>Temperature (°C)</label><input id="wTemp" type="number" value="24"></div>
+        <div class="field"><label>Humidity (%)</label><input id="wHum" type="number" value="55"></div>
+      </div>
+      <div class="field"><label>Sweat level</label><div class="seg" id="wSweat">
+        <button data-v="light">Light</button><button data-v="moderate" class="on">Moderate</button><button data-v="heavy">Heavy</button><button data-v="drenched">Drenched</button></div></div>
+      <div class="grid g2">
+        <div class="field"><label>Sleep last night (hrs)</label><input id="wSleep" type="number" step="0.5" value="7"></div>
+        <div class="field"><label>Stress today (1–10)</label><input id="wStress" type="number" min="1" max="10" value="4"></div>
+      </div>
+      <div class="field"><label>Muscle soreness</label><div class="seg" id="wSore">
+        <button data-v="none" class="on">None</button><button data-v="mild">Mild</button><button data-v="moderate">Moderate</button><button data-v="severe">Severe</button></div></div>
+      <button class="btn primary" id="saveWorkout" style="width:100%;margin-top:6px">Analyze & Save Workout</button>
+      <p class="tiny" style="margin-top:10px">Designed to sync later with Apple Health, Garmin, Strava, Whoop, Oura & CSV import — manual entry works today.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ NUTRITION PLAN ============ -->
+<section class="page" id="page-plan">
+  <h2 class="pagetitle">Today's Nutrition Plan</h2>
+  <p class="pagesub" id="planSub">Complete your profile and log a workout to generate a plan.</p>
+  <div class="grid g3" id="planGrid" style="display:none">
+    <div class="card"><h3>Energy</h3><div id="energyStats"></div>
+      <details class="exp"><summary>Why these numbers?</summary><p class="tiny" id="energyWhy"></p></details></div>
+    <div class="card"><h3>Protein</h3><div id="proteinStats"></div>
+      <details class="exp"><summary>Why?</summary><p class="tiny" id="proteinWhy"></p></details></div>
+    <div class="card"><h3>Carbohydrates</h3><div id="carbStats"></div>
+      <details class="exp"><summary>Why?</summary><p class="tiny" id="carbWhy"></p></details></div>
+    <div class="card"><h3>Fat & Omega-3</h3><div id="fatStats"></div>
+      <details class="exp"><summary>Why?</summary><p class="tiny" id="fatWhy"></p></details></div>
+    <div class="card"><h3>Hydration Schedule</h3><div id="hydStats"></div></div>
+    <div class="card"><h3>Electrolyte Replacement</h3><div id="electroStats"></div></div>
+    <div class="card" style="grid-column:1/-1"><h3>Micronutrient Focus</h3><div class="pill-grid" id="microGrid"></div></div>
+    <div class="card"><h3>Glycogen</h3><div id="glycoStats"></div></div>
+    <div class="card"><h3>Muscle Damage</h3><div id="damageStats"></div></div>
+    <div class="card"><h3>CNS Fatigue & Next Session</h3><div id="fatigueStats"></div></div>
+  </div>
+</section>
+
+<!-- ============ MEALS ============ -->
+<section class="page" id="page-meals">
+  <h2 class="pagetitle">Meal Planner</h2>
+  <p class="pagesub">A full day of meals matched to today's targets, diet and cuisine.</p>
+  <div class="card" style="margin-bottom:16px">
+    <div class="row" style="flex-wrap:wrap;gap:10px">
+      <div class="seg" id="cuisineSeg">
+        <button data-v="indian" class="on">Indian</button><button data-v="american">American</button>
+        <button data-v="mediterranean">Mediterranean</button><button data-v="mexican">Mexican</button>
+        <button data-v="italian">Italian</button><button data-v="asian">Asian</button></div>
+      <button class="btn ghost" id="regenMeals">↻ Regenerate</button>
+      <button class="btn ghost" id="shopBtn">🛒 Shopping list</button>
+    </div>
+  </div>
+  <div class="grid g2" id="mealGrid"></div>
+  <div class="card mt" id="shopCard" style="display:none"><h3>Shopping List</h3><div id="shopList" class="muted"></div></div>
+</section>
+
+<!-- ============ CHAT ============ -->
+<section class="page" id="page-chat">
+  <h2 class="pagetitle">Ask your coach</h2>
+  <p class="pagesub">Answers use today's actual workout, targets and recovery state.</p>
+  <div class="card chat-box">
+    <div class="chat-log" id="chatLog">
+      <div class="msg bot">Hi Ram 👋 I'm your recovery coach. Ask me anything — what to eat tonight, whether pizza is okay, if you can run tomorrow…</div>
+    </div>
+    <div class="suggest" id="chatSuggest">
+      <button>What should I eat tonight?</button><button>Is pizza okay today?</button>
+      <button>Can I run tomorrow?</button><button>Why do I feel tired?</button>
+      <button>Can I drink alcohol?</button><button>Should I take protein powder?</button>
+    </div>
+    <div class="chat-input">
+      <input id="chatInput" placeholder="Ask about food, recovery, training…">
+      <button class="btn primary" id="chatSend">Send</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ TRENDS ============ -->
+<section class="page" id="page-trends">
+  <h2 class="pagetitle">Trends</h2>
+  <p class="pagesub">Weekly training load, recovery and nutrition patterns.</p>
+  <div class="grid g2">
+    <div class="card"><h3>Training Load (7 days)</h3><div class="chart-h"><canvas id="loadChart"></canvas></div></div>
+    <div class="card"><h3>Recovery Score Trend</h3><div class="chart-h"><canvas id="recChart"></canvas></div></div>
+    <div class="card"><h3>Calories: Burned vs Target Intake</h3><div class="chart-h"><canvas id="calChart"></canvas></div></div>
+    <div class="card"><h3>Weight Trend</h3><div class="chart-h"><canvas id="wtChart"></canvas></div></div>
+  </div>
+  <div class="card mt"><h3>Integrations <span class="sub">designed for</span></h3>
+    <div class="integr"><span> Apple Health</span><span>Google Fit</span><span>Garmin</span><span>Coros</span><span>Fitbit</span><span>Polar</span><span>Whoop</span><span>Oura</span><span>Strava</span><span>TrainingPeaks</span><span>CSV Upload</span></div>
+  </div>
+</section>
+
+<!-- ============ PROFILE ============ -->
+<section class="page" id="page-profile">
+  <h2 class="pagetitle">Profile</h2>
+  <p class="pagesub">Used for every calculation — keep it current.</p>
+  <div class="grid g2">
+    <div class="card"><h3>About you</h3>
+      <div class="grid g2">
+        <div class="field"><label>Age</label><input id="pAge" type="number" value="35"></div>
+        <div class="field"><label>Gender</label><select id="pGender"><option>Male</option><option>Female</option><option>Other</option></select></div>
+        <div class="field"><label>Height (cm)</label><input id="pHeight" type="number" value="175"></div>
+        <div class="field"><label>Weight (kg)</label><input id="pWeight" type="number" step="0.1" value="72"></div>
+        <div class="field"><label>Body fat % (optional)</label><input id="pBF" type="number" step="0.5" placeholder="e.g. 18"></div>
+        <div class="field"><label>Daily activity (outside workouts)</label><select id="pActivity">
+          <option value="1.2">Sedentary (desk job)</option><option value="1.375" selected>Lightly active</option>
+          <option value="1.55">Moderately active</option><option value="1.725">Very active</option></select></div>
+      </div>
+      <div class="field"><label>Medical conditions (optional)</label><input id="pMedical" placeholder="e.g. hypertension, diabetes"></div>
+      <div class="field"><label>Food allergies (optional)</label><input id="pAllergy" placeholder="e.g. peanuts, lactose"></div>
+    </div>
+    <div class="card"><h3>Goals & food</h3>
+      <div class="field"><label>Fitness goal</label><select id="pGoal">
+        <option value="lose">Lose Weight</option><option value="maintain">Maintain Weight</option>
+        <option value="muscle">Build Muscle</option><option value="endurance" selected>Improve Endurance</option>
+        <option value="half">Half Marathon Training</option><option value="full">Marathon Training</option>
+        <option value="general">General Fitness</option></select></div>
+      <div class="field"><label>Diet preference</label><select id="pDiet">
+        <option value="veg">Vegetarian</option><option value="indianveg" selected>Indian Vegetarian</option>
+        <option value="vegan">Vegan</option><option value="nonveg">Non-vegetarian</option>
+        <option value="keto">Keto</option><option value="mediterranean">Mediterranean</option>
+        <option value="highprotein">High Protein</option></select></div>
+      <div class="grid g2">
+        <div class="field"><label>Budget</label><select id="pBudget"><option>Low</option><option selected>Medium</option><option>High</option></select></div>
+        <div class="field"><label>Cooking ability</label><select id="pCook"><option>Basic</option><option selected>Intermediate</option><option>Advanced</option></select></div>
+      </div>
+      <div class="field"><label>Preferred meal times</label><input id="pMealTimes" value="8:00, 13:00, 17:00, 20:00"></div>
+      <button class="btn primary" id="saveProfile" style="width:100%">Save Profile</button>
+      <p class="tiny" style="margin-top:10px">Everything is stored locally on your device. This app provides general sports-nutrition guidance, not medical advice.</p>
+    </div>
+  </div>
+</section>
+
+<p class="footer-note tiny">Recover · AI Performance Coach · calculations based on published sports-nutrition guidelines (ISSN / ACSM). Not medical advice.</p>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+/* ================= STATE ================= */
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem('rc_'+k); return v? JSON.parse(v): d; }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem('rc_'+k, JSON.stringify(v)); }catch(e){} }
+};
+let profile = store.get('profile', null);
+let workouts = store.get('workouts', []);   // [{date, type, dur, dist, hr, hrmax, cal, elev, intensity, timeOfDay, temp, hum, sweat, sleep, stress, sore, load, plan}]
+let charts = {};
+
+/* ================= ENGINE ================= */
+const MET = { 'Running':10.5,'Walking':3.8,'Cycling':8,'Strength Training':5.5,'HIIT':9.5,'Swimming':8.5,'Hiking':6.5,'Tennis':7.5,'Cricket':5,'Yoga':3,'CrossFit':9,'Mixed':7 };
+const INT_MULT = { easy:.8, moderate:1, hard:1.2, race:1.4 };
+const SWEAT_LPH = { light:.5, moderate:.9, heavy:1.4, drenched:1.9 };
+const ECCENTRIC = { 'Running':.8,'Walking':.2,'Cycling':.3,'Strength Training':1,'HIIT':.9,'Swimming':.3,'Hiking':.7,'Tennis':.6,'Cricket':.5,'Yoga':.15,'CrossFit':1,'Mixed':.6 };
+
+function bmr(p){
+  // Katch-McArdle if body fat known, else Mifflin-St Jeor
+  if(p.bf && p.bf>3){ const lbm = p.weight*(1-p.bf/100); return Math.round(370 + 21.6*lbm); }
+  const s = p.gender==='Male'? 5 : p.gender==='Female'? -161 : -78;
+  return Math.round(10*p.weight + 6.25*p.height - 5*p.age + s);
+}
+
+function estCalories(w, p){
+  if(w.cal) return w.cal;
+  let met = (MET[w.type]||7) * INT_MULT[w.intensity];
+  let kcal = met * p.weight * (w.dur/60);
+  if(w.elev) kcal += w.elev * p.weight * 0.0098 / 4.184 * 1.5; // vertical work approx
+  return Math.round(kcal);
+}
+
+function trainingLoad(w){
+  // session-RPE style: duration × intensity factor (+HR adjustment)
+  let rpe = {easy:3, moderate:5.5, hard:7.5, race:9}[w.intensity];
+  if(w.hr && w.hrmax && w.hrmax>w.hr){ /* keep rpe */ }
+  if(w.hr){ const pct = w.hr/(220-(profile?profile.age:35)); if(pct>.88) rpe=Math.max(rpe,8); else if(pct>.8) rpe=Math.max(rpe,6.5); }
+  return Math.round(w.dur * rpe);
+}
+
+function fluidLoss(w){
+  let lph = SWEAT_LPH[w.sweat] * INT_MULT[w.intensity];
+  if(w.temp>=30) lph*=1.3; else if(w.temp>=26) lph*=1.15;
+  if(w.hum>=75) lph*=1.15; else if(w.hum>=60) lph*=1.07;
+  return +(lph * w.dur/60).toFixed(2); // liters
+}
+
+function computePlan(w, p){
+  const B = bmr(p);
+  const active = estCalories(w, p);
+  const neat = Math.round(B * (parseFloat(p.activity)-1));
+  const tdee = B + neat + active;
+  const goalAdj = {lose:-400, maintain:0, muscle:+300, endurance:+100, half:+150, full:+250, general:0}[p.goal];
+  const intake = Math.max(Math.round((tdee + goalAdj)/10)*10, Math.round(B*1.1));
+
+  // Protein (g/kg): goal + workout type driven (ISSN ranges 1.4–2.2)
+  let gkg = {lose:2.0, maintain:1.6, muscle:2.0, endurance:1.7, half:1.7, full:1.8, general:1.5}[p.goal];
+  if(['Strength Training','CrossFit','HIIT'].includes(w.type)) gkg = Math.max(gkg, 1.9);
+  if(w.intensity==='easy' && w.dur<40) gkg -= .1;
+  const protein = Math.round(gkg * p.weight);
+  const proteinPost = Math.min(Math.max(Math.round(p.weight*0.4), 25), 45);
+  const proteinMeal = Math.round(protein/4);
+
+  // Carbs (g/kg): endurance load driven (3–10 g/kg)
+  const hrs = w.dur/60;
+  let cgkg;
+  if(w.intensity==='easy' && hrs<1) cgkg = 3.5;
+  else if(hrs<1) cgkg = 5;
+  else if(hrs<1.5) cgkg = 6;
+  else if(hrs<2.5) cgkg = 7.5;
+  else cgkg = 9;
+  if(['Strength Training','Yoga'].includes(w.type)) cgkg = Math.min(cgkg, 4.5);
+  if(p.goal==='lose') cgkg = Math.max(cgkg-1.2, 2.5);
+  if(p.diet==='keto') cgkg = 0.7;
+  const carbs = Math.round(cgkg * p.weight);
+  const carbsPost = p.diet==='keto'? Math.round(p.weight*.3) : Math.round(p.weight*1.0); // 1g/kg within 2h
+  const carbsRest = Math.round(Math.max(cgkg-2, 2.5) * p.weight);
+
+  // Fat: remainder, min 0.8 g/kg
+  let fat = Math.round((intake - protein*4 - carbs*4)/9);
+  fat = Math.max(fat, Math.round(p.weight*0.8));
+  if(p.diet==='keto') fat = Math.round((intake - protein*4 - carbs*4)/9);
+
+  // Hydration
+  const loss = fluidLoss(w);
+  const baseWater = +(p.weight*0.033).toFixed(1);
+  const replace = +(loss*1.5).toFixed(1); // replace 150% of loss
+  const totalWater = +(baseWater + replace*0.9).toFixed(1);
+  const immediateWater = +Math.min(replace*0.4, 0.8).toFixed(1);
+
+  // Electrolytes (per liter sweat: Na ~950mg, K ~200mg, Mg ~15mg, Ca ~40mg, Cl ~1400mg)
+  const na = Math.round(loss*950), k = Math.round(loss*200), mg = Math.round(loss*15), ca = Math.round(loss*40), cl = Math.round(loss*1400);
+
+  // Glycogen
+  const glycoCapKcal = p.weight*5*4*1.2; // rough usable store
+  const carbBurn = active * ({easy:.45, moderate:.6, hard:.75, race:.85}[w.intensity]);
+  const depleted = Math.min(Math.round(carbBurn/glycoCapKcal*100), 95);
+  const replHours = depleted>70? 24+12 : depleted>45? 20 : depleted>25? 14 : 8;
+
+  // Muscle damage
+  const dmgScore = ECCENTRIC[w.type]*INT_MULT[w.intensity]*Math.min(hrs,2.5) + (w.elev? Math.min(w.elev/600,.8):0) + (w.sore==='severe'?.6:w.sore==='moderate'?.3:0);
+  const damage = dmgScore>1.6? 'High' : dmgScore>0.8? 'Moderate' : 'Low';
+  const dmgWhy = {
+    High:`${w.type} at ${w.intensity} intensity for ${w.dur} min involves substantial eccentric muscle loading${w.elev?' plus '+w.elev+' m of elevation':''} — expect DOMS peaking 24–48 h post-workout.`,
+    Moderate:`Meaningful but manageable fiber stress from this session. Mild soreness likely tomorrow; protein and sleep will handle most of the repair.`,
+    Low:`This workout type has low eccentric loading, so structural muscle damage is minimal. Recovery is mostly metabolic (glycogen + fluids).`
+  }[damage];
+
+  // Recovery time
+  let recHrs = Math.round(10 + dmgScore*16 + depleted*.12 + (w.intensity==='race'?16:0));
+  if(w.sleep<6.5) recHrs += 6;
+  const nextHard = recHrs<=18? 'tomorrow' : recHrs<=30? 'in ~2 days' : 'in 2–3 days';
+
+  // CNS fatigue (0–100)
+  let cns = Math.min(Math.round(trainingLoad(w)/10 + (w.intensity==='race'?22:w.intensity==='hard'?10:0) + (w.sleep<7? (7-w.sleep)*8:0) + w.stress*2.2), 100);
+  const nextSession = cns>70? 'Complete rest or gentle yoga' : cns>55? 'Easy recovery run / walk (zone 1–2)' : cns>40? 'Easy–moderate session; keep intensity low' : damage==='High'? 'Easy day for legs — swim, cycle easy, or upper-body strength' : 'Cleared for quality: tempo, intervals or strength';
+
+  // Recovery score
+  let score = 88;
+  score -= Math.min(trainingLoad(w)/14, 26);
+  score -= (7.5 - Math.min(w.sleep,7.5))*6;
+  score -= w.stress*1.6;
+  score -= (w.sore==='severe'?12:w.sore==='moderate'?7:w.sore==='mild'?3:0);
+  const recent = workouts.slice(-3).reduce((s,x)=>s+(x.load||0),0);
+  score -= Math.min(recent/60, 12);
+  score = Math.max(Math.min(Math.round(score), 98), 15);
+
+  return { bmrVal:B, neat, active, tdee, intake, goalAdj,
+    protein, proteinPost, proteinMeal, gkg:+gkg.toFixed(1),
+    carbs, carbsPost, carbsRest, cgkg:+cgkg.toFixed(1),
+    fat, loss, totalWater, immediateWater, replace,
+    na, k, mg, ca, cl,
+    depleted, replHours, damage, dmgWhy, recHrs, nextHard, cns, nextSession, score };
+}
+
+function recommendations(w, p, plan){
+  const r = [];
+  const win = plan.depleted>45 || w.intensity!=='easy' ? '30–45 minutes' : '2 hours';
+  r.push(['⏱️', `Eat within ${win} — aim for ~${plan.proteinPost} g protein + ~${plan.carbsPost} g carbs to kick-start repair and glycogen refill.`]);
+  if(plan.loss>=1) r.push(['💧', `You likely lost ~${plan.loss} L of fluid. Drink ${plan.immediateWater} L now, then ~${(plan.replace-plan.immediateWater).toFixed(1)} L over the next 4 hours (total day: ${plan.totalWater} L).`]);
+  else r.push(['💧', `Fluid loss was modest (~${plan.loss} L). Sip ${plan.immediateWater} L post-workout and spread ~${plan.totalWater} L across the day.`]);
+  if(plan.na>800) r.push(['🧂', `You likely lost ~${plan.na} mg sodium — add salt to your next meal or use an electrolyte drink; plain water alone won't fix it.`]);
+  if(w.sleep<7) r.push(['😴', `Only ${w.sleep} h sleep last night raises fatigue and blunts muscle repair — prioritize 8+ hours tonight.`]);
+  if(plan.damage==='High') r.push(['🦵', `High muscle damage: spread protein evenly (~${plan.proteinMeal} g × 4 meals), include tart cherry / berries, and skip hard leg work for ${plan.nextHard==='tomorrow'?'48 h':'2–3 days'}.`]);
+  if(plan.cns>60) r.push(['🧠', `CNS fatigue is elevated (${plan.cns}/100). ${plan.nextSession}.`]);
+  else r.push(['✅', `Readiness looks ${plan.score>75?'strong':'reasonable'} — ${plan.nextSession.toLowerCase()}.`]);
+  if(p.goal==='lose') r.push(['🎯', `Deficit is built in (−400 kcal) but never skip the post-workout meal — under-fueling recovery slows fat loss by wrecking training quality.`]);
+  if(['half','full','endurance'].includes(p.goal) && w.dur>=75) r.push(['🍚', `Long session: glycogen ~${plan.depleted}% depleted. Front-load carbs today (${plan.cgkg} g/kg) — tomorrow's legs are built at tonight's dinner.`]);
+  return r;
+}
+
+function insights(){
+  if(workouts.length<4) return [];
+  const out = [];
+  const byType = {};
+  workouts.forEach(w=>{ (byType[w.type] = byType[w.type]||[]).push(w); });
+  let best=null;
+  Object.entries(byType).forEach(([t,ws])=>{ if(ws.length>=2){ const avg = ws.reduce((s,x)=>s+x.plan.score,0)/ws.length; if(!best||avg>best[1]) best=[t,avg]; }});
+  if(best) out.push(`You recover fastest after ${best[0]} sessions (avg score ${Math.round(best[1])}).`);
+  const lowSleep = workouts.filter(w=>w.sleep<7);
+  if(lowSleep.length>=2){
+    const a = lowSleep.reduce((s,x)=>s+x.plan.cns,0)/lowSleep.length;
+    const b = workouts.filter(w=>w.sleep>=7).reduce((s,x,i,arr)=>s+x.plan.cns/arr.length,0)||a;
+    if(a>b+5) out.push(`Sleep under 7 h raises your fatigue score by ~${Math.round(a-b)} points on average.`);
+  }
+  const avgLoss = workouts.reduce((s,x)=>s+x.plan.loss,0)/workouts.length;
+  if(avgLoss>1.2) out.push(`You're a heavy sweater (avg ${avgLoss.toFixed(1)} L/session) — hydration and sodium are consistently your biggest recovery levers.`);
+  const week = workouts.slice(-7).reduce((s,x)=>s+x.load,0);
+  if(week>2200) out.push(`Training load this week is high (${week} AU). Consider a lighter day to consolidate gains.`);
+  else if(week>0) out.push(`Weekly training load is ${week} AU — a sustainable range for steady progress.`);
+  const hardStreak = workouts.slice(-3).every(w=>['hard','race'].includes(w.intensity)) && workouts.length>=3;
+  if(hardStreak) out.push(`3 hard sessions in a row — schedule an easy day to avoid non-functional overreaching.`);
+  return out.slice(0,5);
+}
+</script>
+<script>
+/* ================= MEALS ================= */
+// slot: bf=breakfast, lu=lunch, di=dinner, sn=snack, pw=post-workout, bt=bedtime
+// tags: veg (vegetarian), vg (vegan), nv (non-veg)
+const MEALS = {
+indian:[
+ {slot:'bf',n:'Vegetable poha with peanuts + curd',cal:420,p:14,c:62,f:13,fb:6,el:'Na 480mg · K 420mg',mi:'Iron, B-vitamins',t:20,tag:'veg',ing:['poha','peanuts','curd','onion','curry leaves']},
+ {slot:'bf',n:'Moong dal chilla (3) with paneer stuffing',cal:460,p:28,c:44,f:18,fb:8,el:'Na 520mg · K 510mg',mi:'Iron, folate, calcium',t:25,tag:'veg',ing:['moong dal','paneer','ginger','green chilli']},
+ {slot:'bf',n:'Masala oats with vegetables + boiled eggs (2)',cal:450,p:24,c:48,f:16,fb:7,el:'Na 450mg · K 480mg',mi:'B12, zinc, iron',t:15,tag:'nv',ing:['oats','eggs','peas','carrot']},
+ {slot:'bf',n:'Tofu bhurji with 2 multigrain rotis',cal:430,p:24,c:46,f:15,fb:8,el:'Na 500mg · K 460mg',mi:'Calcium, iron',t:20,tag:'vg',ing:['tofu','multigrain atta','tomato','turmeric']},
+ {slot:'lu',n:'Rajma, brown rice, cucumber raita',cal:620,p:24,c:92,f:14,fb:14,el:'Na 640mg · K 900mg',mi:'Iron, magnesium, potassium',t:35,tag:'veg',ing:['rajma','brown rice','curd','cucumber']},
+ {slot:'lu',n:'Chicken curry (lean), 2 rotis, salad',cal:640,p:42,c:58,f:22,fb:8,el:'Na 700mg · K 750mg',mi:'B12, zinc, iron',t:40,tag:'nv',ing:['chicken breast','atta','onion','tomato','spices']},
+ {slot:'lu',n:'Chole with quinoa + mint chutney',cal:600,p:24,c:88,f:15,fb:15,el:'Na 620mg · K 880mg',mi:'Iron, folate, magnesium',t:35,tag:'vg',ing:['chickpeas','quinoa','mint','tomato']},
+ {slot:'di',n:'Palak paneer, 2 phulkas, dal tadka',cal:580,p:30,c:56,f:24,fb:10,el:'Na 680mg · K 820mg',mi:'Calcium, iron, vitamin C',t:35,tag:'veg',ing:['spinach','paneer','toor dal','atta']},
+ {slot:'di',n:'Grilled fish, jeera rice, sautéed beans',cal:560,p:38,c:58,f:16,fb:6,el:'Na 600mg · K 700mg',mi:'Omega-3, B12, vitamin D',t:30,tag:'nv',ing:['fish fillet','rice','green beans','lemon']},
+ {slot:'di',n:'Vegetable khichdi with ghee + papad',cal:520,p:18,c:78,f:14,fb:9,el:'Na 560mg · K 640mg',mi:'Magnesium, zinc',t:25,tag:'veg',ing:['rice','moong dal','ghee','vegetables']},
+ {slot:'sn',n:'Roasted chana + buttermilk (chaas)',cal:220,p:12,c:28,f:6,fb:7,el:'Na 380mg · K 350mg',mi:'Iron, calcium',t:5,tag:'veg',ing:['roasted chana','buttermilk','cumin']},
+ {slot:'sn',n:'Banana + handful of almonds',cal:250,p:6,c:32,f:11,fb:5,el:'K 500mg · Mg 80mg',mi:'Potassium, magnesium, vitamin E',t:2,tag:'vg',ing:['banana','almonds']},
+ {slot:'pw',n:'Curd + banana + honey + whey (or sattu)',cal:380,p:30,c:48,f:6,fb:3,el:'Na 220mg · K 620mg',mi:'Calcium, potassium',t:5,tag:'veg',ing:['curd','banana','honey','whey/sattu']},
+ {slot:'pw',n:'Sattu shake with lemon + salt + jaggery',cal:340,p:22,c:52,f:5,fb:6,el:'Na 480mg · K 540mg',mi:'Iron, magnesium',t:5,tag:'vg',ing:['sattu','lemon','jaggery','salt']},
+ {slot:'bt',n:'Warm haldi milk + 2 dates',cal:210,p:9,c:30,f:6,fb:2,el:'Ca 300mg',mi:'Calcium, magnesium',t:5,tag:'veg',ing:['milk','turmeric','dates']},
+ {slot:'bt',n:'Paneer cubes with black pepper',cal:180,p:14,c:4,f:12,fb:0,el:'Ca 320mg',mi:'Casein protein, calcium',t:3,tag:'veg',ing:['paneer','pepper']}
+],
+american:[
+ {slot:'bf',n:'Greek yogurt bowl, berries, granola',cal:420,p:28,c:52,f:12,fb:6,el:'K 450mg · Ca 300mg',mi:'Calcium, vitamin C',t:5,tag:'veg',ing:['greek yogurt','berries','granola']},
+ {slot:'bf',n:'Scrambled eggs (3), whole-grain toast, avocado',cal:520,p:28,c:38,f:28,fb:8,el:'Na 520mg · K 700mg',mi:'B12, vitamin D, folate',t:15,tag:'nv',ing:['eggs','bread','avocado']},
+ {slot:'lu',n:'Grilled chicken bowl, sweet potato, greens',cal:640,p:44,c:62,f:20,fb:10,el:'Na 600mg · K 950mg',mi:'B12, potassium, vitamin A',t:30,tag:'nv',ing:['chicken','sweet potato','spinach','olive oil']},
+ {slot:'lu',n:'Turkey & cheese sandwich + side salad',cal:560,p:36,c:54,f:20,fb:7,el:'Na 900mg · K 500mg',mi:'B12, zinc',t:10,tag:'nv',ing:['turkey','whole-grain bread','cheese','lettuce']},
+ {slot:'lu',n:'Black-bean burger with baked fries',cal:600,p:24,c:82,f:18,fb:14,el:'Na 720mg · K 800mg',mi:'Iron, folate',t:25,tag:'vg',ing:['black beans','bun','potato']},
+ {slot:'di',n:'Baked salmon, quinoa, roasted broccoli',cal:610,p:40,c:48,f:26,fb:8,el:'Na 480mg · K 900mg',mi:'Omega-3, vitamin D, magnesium',t:30,tag:'nv',ing:['salmon','quinoa','broccoli']},
+ {slot:'di',n:'Lean beef chili with cornbread',cal:650,p:38,c:66,f:22,fb:12,el:'Na 850mg · K 880mg',mi:'Iron, zinc, B12',t:45,tag:'nv',ing:['ground beef','kidney beans','tomato','cornmeal']},
+ {slot:'sn',n:'Apple + peanut butter',cal:270,p:8,c:32,f:14,fb:6,el:'K 320mg',mi:'Vitamin E',t:2,tag:'vg',ing:['apple','peanut butter']},
+ {slot:'pw',n:'Chocolate milk (500 ml) + banana',cal:420,p:18,c:70,f:8,fb:3,el:'Na 300mg · K 800mg · Ca 500mg',mi:'Calcium, potassium',t:2,tag:'veg',ing:['chocolate milk','banana']},
+ {slot:'bt',n:'Cottage cheese with cinnamon',cal:190,p:22,c:8,f:8,fb:0,el:'Ca 200mg',mi:'Casein, calcium',t:2,tag:'veg',ing:['cottage cheese','cinnamon']}
+],
+mediterranean:[
+ {slot:'bf',n:'Shakshuka with whole-grain pita',cal:480,p:24,c:46,f:22,fb:8,el:'Na 640mg · K 760mg',mi:'Vitamin C, iron, B12',t:25,tag:'nv',ing:['eggs','tomato','pepper','pita']},
+ {slot:'bf',n:'Greek yogurt, honey, walnuts, figs',cal:430,p:22,c:48,f:18,fb:5,el:'Ca 320mg · K 480mg',mi:'Omega-3 (ALA), calcium',t:5,tag:'veg',ing:['greek yogurt','honey','walnuts','figs']},
+ {slot:'lu',n:'Chickpea-tabbouleh bowl with feta',cal:580,p:22,c:74,f:22,fb:14,el:'Na 680mg · K 820mg',mi:'Iron, folate, vitamin C',t:20,tag:'veg',ing:['chickpeas','bulgur','parsley','feta','lemon']},
+ {slot:'lu',n:'Grilled chicken souvlaki, rice, tzatziki',cal:640,p:44,c:60,f:22,fb:6,el:'Na 720mg · K 700mg',mi:'B12, zinc',t:35,tag:'nv',ing:['chicken','rice','yogurt','cucumber']},
+ {slot:'di',n:'Baked sea bass, lemon potatoes, horta greens',cal:590,p:38,c:52,f:24,fb:8,el:'Na 560mg · K 1000mg',mi:'Omega-3, vitamin D, magnesium',t:40,tag:'nv',ing:['sea bass','potato','greens','olive oil','lemon']},
+ {slot:'di',n:'Lentil-vegetable stew with crusty bread',cal:540,p:24,c:80,f:14,fb:16,el:'Na 620mg · K 900mg',mi:'Iron, folate, potassium',t:35,tag:'vg',ing:['lentils','carrot','celery','bread']},
+ {slot:'sn',n:'Hummus with vegetable sticks',cal:220,p:8,c:24,f:11,fb:7,el:'Na 320mg · K 400mg',mi:'Folate, vitamin A',t:5,tag:'vg',ing:['hummus','carrot','cucumber','pepper']},
+ {slot:'pw',n:'Dates + Greek yogurt + honey',cal:350,p:20,c:58,f:5,fb:4,el:'K 650mg · Ca 250mg',mi:'Potassium, calcium',t:3,tag:'veg',ing:['dates','greek yogurt','honey']},
+ {slot:'bt',n:'Warm milk with almonds',cal:210,p:11,c:16,f:12,fb:2,el:'Ca 320mg · Mg 80mg',mi:'Calcium, magnesium',t:3,tag:'veg',ing:['milk','almonds']}
+],
+mexican:[
+ {slot:'bf',n:'Huevos rancheros with black beans',cal:520,p:26,c:52,f:24,fb:11,el:'Na 780mg · K 800mg',mi:'Iron, folate, B12',t:25,tag:'nv',ing:['eggs','tortilla','black beans','salsa']},
+ {slot:'bf',n:'Breakfast burrito with beans & avocado',cal:560,p:22,c:66,f:24,fb:12,el:'Na 820mg · K 850mg',mi:'Folate, potassium',t:15,tag:'veg',ing:['tortilla','beans','avocado','cheese']},
+ {slot:'lu',n:'Chicken fajita bowl, rice, peppers, guac',cal:650,p:42,c:64,f:24,fb:10,el:'Na 760mg · K 950mg',mi:'Vitamin C, B12, potassium',t:30,tag:'nv',ing:['chicken','rice','peppers','avocado']},
+ {slot:'lu',n:'Bean & corn quesadillas with pico',cal:590,p:24,c:74,f:22,fb:13,el:'Na 800mg · K 700mg',mi:'Iron, calcium',t:20,tag:'veg',ing:['tortilla','beans','corn','cheese','tomato']},
+ {slot:'di',n:'Fish tacos (3) with cabbage slaw',cal:560,p:34,c:58,f:20,fb:8,el:'Na 700mg · K 650mg',mi:'Omega-3, vitamin C',t:30,tag:'nv',ing:['white fish','corn tortillas','cabbage','lime']},
+ {slot:'di',n:'Veggie enchiladas with refried beans',cal:610,p:22,c:82,f:22,fb:14,el:'Na 880mg · K 820mg',mi:'Iron, folate',t:40,tag:'veg',ing:['tortillas','beans','cheese','enchilada sauce']},
+ {slot:'sn',n:'Guacamole with baked tortilla chips',cal:260,p:4,c:26,f:16,fb:8,el:'Na 340mg · K 550mg',mi:'Potassium, vitamin E',t:10,tag:'vg',ing:['avocado','lime','chips']},
+ {slot:'pw',n:'Horchata + protein scoop',cal:360,p:26,c:52,f:5,fb:1,el:'Ca 250mg',mi:'Calcium',t:3,tag:'veg',ing:['rice milk','cinnamon','protein powder']},
+ {slot:'bt',n:'Mexican hot chocolate (small, milk-based)',cal:200,p:9,c:26,f:7,fb:2,el:'Ca 280mg · Mg 60mg',mi:'Magnesium, calcium',t:5,tag:'veg',ing:['milk','cocoa','cinnamon']}
+],
+italian:[
+ {slot:'bf',n:'Ricotta toast with tomato & basil',cal:410,p:20,c:44,f:17,fb:5,el:'Na 560mg · Ca 250mg',mi:'Calcium, lycopene',t:10,tag:'veg',ing:['bread','ricotta','tomato','basil']},
+ {slot:'lu',n:'Whole-wheat pasta e fagioli',cal:580,p:26,c:88,f:12,fb:14,el:'Na 700mg · K 850mg',mi:'Iron, folate, magnesium',t:30,tag:'veg',ing:['pasta','cannellini beans','tomato','rosemary']},
+ {slot:'lu',n:'Chicken piccata with farro salad',cal:620,p:42,c:56,f:22,fb:7,el:'Na 680mg · K 640mg',mi:'B12, zinc',t:35,tag:'nv',ing:['chicken','farro','lemon','capers']},
+ {slot:'di',n:'Grilled salmon with pesto & polenta',cal:640,p:38,c:50,f:30,fb:5,el:'Na 620mg · K 800mg',mi:'Omega-3, vitamin D',t:35,tag:'nv',ing:['salmon','basil pesto','polenta']},
+ {slot:'di',n:'Minestrone + whole-grain bread + parmesan',cal:520,p:20,c:76,f:14,fb:14,el:'Na 760mg · K 900mg',mi:'Vitamin C, iron, potassium',t:35,tag:'veg',ing:['mixed vegetables','beans','pasta','parmesan']},
+ {slot:'sn',n:'Caprese skewers',cal:230,p:12,c:8,f:16,fb:2,el:'Na 300mg · Ca 280mg',mi:'Calcium',t:5,tag:'veg',ing:['mozzarella','tomato','basil']},
+ {slot:'pw',n:'Ricotta with honey + espresso banana shake',cal:380,p:24,c:52,f:8,fb:3,el:'Ca 300mg · K 600mg',mi:'Calcium, potassium',t:5,tag:'veg',ing:['ricotta','honey','banana','milk']},
+ {slot:'bt',n:'Warm milk with a little dark chocolate',cal:210,p:9,c:22,f:9,fb:1,el:'Ca 300mg · Mg 70mg',mi:'Magnesium',t:3,tag:'veg',ing:['milk','dark chocolate']}
+],
+asian:[
+ {slot:'bf',n:'Vegetable congee with soft egg & scallions',cal:400,p:18,c:60,f:10,fb:4,el:'Na 620mg · K 420mg',mi:'B12, zinc',t:30,tag:'nv',ing:['rice','egg','scallion','ginger']},
+ {slot:'bf',n:'Miso soup, rice, grilled tofu',cal:430,p:22,c:58,f:12,fb:5,el:'Na 900mg · K 480mg',mi:'Calcium, iron',t:20,tag:'vg',ing:['miso','rice','tofu','seaweed']},
+ {slot:'lu',n:'Chicken teriyaki bowl with edamame',cal:640,p:42,c:74,f:16,fb:8,el:'Na 950mg · K 800mg',mi:'B12, folate, iron',t:25,tag:'nv',ing:['chicken','rice','edamame','teriyaki']},
+ {slot:'lu',n:'Tofu & vegetable stir-fry with brown rice',cal:560,p:26,c:72,f:18,fb:10,el:'Na 780mg · K 750mg',mi:'Calcium, iron, vitamin C',t:25,tag:'vg',ing:['tofu','broccoli','pepper','brown rice']},
+ {slot:'di',n:'Salmon poke bowl with seaweed & avocado',cal:620,p:36,c:64,f:24,fb:9,el:'Na 820mg · K 900mg',mi:'Omega-3, iodine, vitamin D',t:20,tag:'nv',ing:['salmon','sushi rice','avocado','seaweed','soy']},
+ {slot:'di',n:'Vegetable ramen with soft egg',cal:580,p:24,c:80,f:18,fb:7,el:'Na 1200mg · K 600mg',mi:'B12, iron',t:30,tag:'nv',ing:['noodles','egg','bok choy','broth']},
+ {slot:'sn',n:'Edamame with sea salt',cal:190,p:17,c:14,f:8,fb:8,el:'Na 400mg · K 480mg',mi:'Folate, iron, magnesium',t:5,tag:'vg',ing:['edamame','salt']},
+ {slot:'pw',n:'Soy milk banana-matcha shake',cal:340,p:20,c:50,f:7,fb:5,el:'K 700mg · Ca 300mg',mi:'Potassium, calcium',t:5,tag:'vg',ing:['soy milk','banana','matcha','protein']},
+ {slot:'bt',n:'Warm soy milk with honey',cal:180,p:9,c:24,f:5,fb:1,el:'Ca 300mg',mi:'Calcium',t:3,tag:'vg',ing:['soy milk','honey']}
+]};
+
+function pickMeals(cuisine, diet){
+  const pool = MEALS[cuisine]||MEALS.indian;
+  const allowVeg = m=>['veg','vg'].includes(m.tag);
+  const allowVegan = m=>m.tag==='vg';
+  const filt = diet==='vegan'? pool.filter(allowVegan)
+    : ['veg','indianveg','vegetarian'].includes(diet)? pool.filter(allowVeg)
+    : pool;
+  const bySlot = s=>{ const opts = filt.filter(m=>m.slot===s); const fall = pool.filter(m=>m.slot===s && (diet!=='vegan'? allowVeg(m): true));
+    const src = opts.length?opts:(fall.length?fall:pool.filter(m=>m.slot===s));
+    return src.length? src[Math.floor(Math.random()*src.length)] : null; };
+  return ['pw','bf','lu','sn','di','bt'].map(bySlot).filter(Boolean);
+}
+
+/* ================= CHAT ================= */
+function chatReply(q){
+  q = q.toLowerCase();
+  const w = workouts[workouts.length-1];
+  const plan = w? w.plan : null;
+  const p = profile;
+  if(!p) return "Set up your profile first (Profile tab) so I can personalize answers to your body and goals.";
+  if(!plan) return "Log today's workout first — then I can answer using your actual recovery numbers.";
+  const isToday = w.date === todayStr();
+  const ctx = isToday? "today's" : "your last";
+
+  if(q.includes('eat tonight')||q.includes('dinner')&&q.includes('what')||q.includes('what should i eat')){
+    const left = Math.max(plan.intake - eatenToday(), 0);
+    return `Based on ${ctx} ${w.type.toLowerCase()} (${w.dur} min, ${w.intensity}):\n\n• You have ~${left||plan.intake} kcal of your ${plan.intake} kcal target available.\n• Dinner should carry ~${plan.proteinMeal} g protein and ${plan.depleted>40? 'be carb-forward (rice/roti/potato) — glycogen is '+plan.depleted+'% depleted':'be balanced — glycogen needs are modest'}.\n• Add a vegetable for potassium and salt your food normally${plan.na>800?' — you lost ~'+plan.na+' mg sodium':''}.\n\nCheck the Meals tab for a matched dinner.`;
+  }
+  if(q.includes('skip dinner')){
+    return plan.depleted>40||plan.damage!=='Low'
+      ? `I'd advise against it tonight. Glycogen is ~${plan.depleted}% depleted and muscle damage is ${plan.damage.toLowerCase()} — skipping dinner would stall repair and tomorrow will feel worse. If you're not hungry, go light: ${plan.proteinMeal} g protein + some carbs (e.g. curd + banana or dal + rice, small portion).`
+      : `Recovery demand is low today, so a very light dinner is fine — but keep ~${plan.proteinMeal} g protein (paneer, dal, eggs, yogurt) so overnight muscle repair isn't compromised. Fully skipping isn't ideal for ${p.goal==='muscle'?'muscle gain':'recovery'}.`;
+  }
+  if(q.includes('pizza')){
+    return plan.depleted>50
+      ? `Actually — today's a decent day for it. After ${w.dur} min of ${w.intensity} work, glycogen is ~${plan.depleted}% down, so pizza's carbs are useful. Make it work: add a protein side (paneer/chicken topping, or a yogurt) to reach ~${plan.proteinMeal} g protein, and drink water not soda. 2–3 slices, not the whole pie.`
+      : `It's fine occasionally, but today's workout was light so the extra ~800–1000 kcal won't be "absorbed" by recovery needs${p.goal==='lose'?" — and it would erase your deficit":''}. If you do: 2 slices, add a salad, count it toward your ${plan.intake} kcal target.`;
+  }
+  if(q.includes('alcohol')||q.includes('drink')&&(q.includes('beer')||q.includes('wine'))){
+    return `Alcohol tonight would work against you: it suppresses muscle protein synthesis (~25–35% in studies), worsens sleep quality, and delays rehydration${plan.loss>1?' — and you\'re already ~'+plan.loss+' L down on fluids':''}. ${plan.damage!=='Low'||['hard','race'].includes(w.intensity)? 'After today\'s '+w.intensity+' session I\'d skip it entirely.':'If you have one drink, take it with food and a big glass of water, and stop at one.'}`;
+  }
+  if(q.includes('protein powder')||q.includes('supplement')||q.includes('whey')){
+    return `Your target is ${plan.protein} g/day (${plan.gkg} g/kg). Whole food first — but a scoop (~25 g) is a practical way to hit the ${plan.proteinPost} g post-workout window, especially ${['veg','indianveg','vegan'].includes(p.diet)? 'on a '+(p.diet==='vegan'?'vegan (pea/soy isolate works well)':'vegetarian')+' diet where dense protein sources are fewer':'on busy days'}. It's a convenience, not a requirement. Creatine (3–5 g/day) is the only other supplement with strong evidence${['Strength Training','CrossFit','HIIT'].includes(w.type)?' — and it fits your training well':''}.`;
+  }
+  if(q.includes('run tomorrow')||q.includes('train tomorrow')||q.includes('workout tomorrow')){
+    return `Recovery score is ${plan.score}/100 and CNS fatigue ${plan.cns}/100. Estimated full recovery: ~${plan.recHrs} h, so you're ready for the next hard session ${plan.nextHard}.\n\nTomorrow: ${plan.nextSession}.${plan.damage==='High'? '\n\nMuscle damage is high — if you run, keep it flat, short and conversational.':''}`;
+  }
+  if(q.includes('tired')||q.includes('fatigue')||q.includes('exhaust')){
+    const causes = [];
+    if(w.sleep<7) causes.push(`only ${w.sleep} h sleep (biggest factor)`);
+    if(plan.depleted>50) causes.push(`glycogen ~${plan.depleted}% depleted — low fuel feels like low energy`);
+    if(plan.loss>1.2) causes.push(`~${plan.loss} L fluid loss — even 2% dehydration measurably raises perceived effort`);
+    if(w.stress>=6) causes.push(`stress at ${w.stress}/10 elevates cortisol and blunts recovery`);
+    if(workouts.slice(-3).reduce((s,x)=>s+x.load,0)>1200) causes.push('accumulated training load over the last 3 sessions');
+    return causes.length? `Likely culprits, in order:\n\n${causes.map((c,i)=>`${i+1}. ${c[0].toUpperCase()+c.slice(1)}`).join('\n')}\n\nTonight: eat your full carb target, rehydrate with electrolytes, sleep 8+.`
+      : `Nothing obvious in today's data — sleep, hydration and load all look reasonable. If it persists 3+ days at normal training, consider checking iron/B12/vitamin D and talking to a doctor.`;
+  }
+  if(q.includes('sodium')||q.includes('salt')||q.includes('electrolyte')){
+    return `Today's estimated sweat losses: sodium ~${plan.na} mg, potassium ~${plan.k} mg, magnesium ~${plan.mg} mg. ${plan.na>1000? 'That\'s substantial — use an electrolyte drink or add ~½ tsp salt across your meals, plus potassium-rich food (banana, coconut water, potato).':'Normal salted meals will cover it — no drink needed.'}`;
+  }
+  if(q.includes('water')||q.includes('hydrat')||q.includes('drink')){
+    return `Estimated loss: ${plan.loss} L. Plan: ${plan.immediateWater} L within an hour post-workout, then steady sips to reach ${plan.totalWater} L total today. Urine pale-straw = on track.`;
+  }
+  if(q.includes('carb')||q.includes('rice')||q.includes('glycogen')){
+    return `Today: ${plan.carbs} g carbs (${plan.cgkg} g/kg). Glycogen is ~${plan.depleted}% depleted; full refill takes ~${plan.replHours} h with adequate carbs. Priority window: ~${plan.carbsPost} g in the first 2 h post-workout. Rest days: drop to ~${plan.carbsRest} g.`;
+  }
+  if(q.includes('sleep')){
+    return `Sleep is your #1 legal performance enhancer. Target 8 h tonight${w.sleep<7? ' — you\'re running a deficit from last night\'s '+w.sleep+' h':''}. Growth hormone pulses in deep sleep do most of today's muscle repair. Cool room, no screens 30 min before, and your bedtime snack (casein-rich, see Meals) helps overnight synthesis.`;
+  }
+  if(q.includes('rest day')||q.includes('day off')){
+    return plan.cns>55? `Yes — your fatigue score (${plan.cns}/100) says take it. Rest-day nutrition: keep protein at ${plan.protein} g, drop carbs to ~${plan.carbsRest} g, hydrate normally. Rest is where adaptation actually happens.` : `You don't strictly need one (fatigue ${plan.cns}/100), but a scheduled easy/rest day every 7–10 days prevents plateaus. Never train hard more than 3 days consecutively.`;
+  }
+  return `Here's where you stand after ${ctx} ${w.type.toLowerCase()}:\n\n• Recovery score ${plan.score}/100 · CNS fatigue ${plan.cns}/100\n• Targets: ${plan.intake} kcal · ${plan.protein} g protein · ${plan.carbs} g carbs · ${plan.totalWater} L fluids\n• Next hard session: ${plan.nextHard}\n\nTry asking about food choices ("is pizza okay?"), tomorrow's training, hydration, or why you feel tired.`;
+}
+function eatenToday(){ return 0; } // placeholder for future food logging
+</script>
+<script>
+/* ================= UI HELPERS ================= */
+const $ = id=>document.getElementById(id);
+function todayStr(){ return new Date().toISOString().slice(0,10); }
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2600); }
+function segVal(id){ const b=$(id).querySelector('.on'); return b? b.dataset.v : null; }
+document.querySelectorAll('.seg').forEach(seg=>seg.addEventListener('click',e=>{
+  if(e.target.tagName!=='BUTTON') return;
+  seg.querySelectorAll('button').forEach(b=>b.classList.remove('on'));
+  e.target.classList.add('on');
+  if(seg.id==='cuisineSeg') renderMeals();
+}));
+
+/* tabs */
+$('tabs').addEventListener('click',e=>{
+  if(e.target.tagName!=='BUTTON') return;
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.remove('active'));
+  e.target.classList.add('active');
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('visible'));
+  $('page-'+e.target.dataset.page).classList.add('visible');
+  if(e.target.dataset.page==='trends') renderTrends();
+  if(e.target.dataset.page==='meals' && !$('mealGrid').children.length) renderMeals();
+});
+
+/* theme */
+function setTheme(t){ document.body.dataset.theme=t; $('themeBtn').textContent = t==='dark'?'☀️':'🌙'; store.set('theme',t); Object.values(charts).forEach(c=>c&&c.destroy()); charts={}; if($('page-trends').classList.contains('visible')) renderTrends(); if(workouts.length) drawMacro(workouts[workouts.length-1].plan); }
+$('themeBtn').onclick = ()=> setTheme(document.body.dataset.theme==='dark'?'light':'dark');
+setTheme(store.get('theme','dark'));
+
+/* ================= PROFILE ================= */
+function readProfile(){
+  return { age:+$('pAge').value||35, gender:$('pGender').value, height:+$('pHeight').value||175,
+    weight:+$('pWeight').value||72, bf:+$('pBF').value||null, activity:$('pActivity').value,
+    goal:$('pGoal').value, diet:$('pDiet').value, budget:$('pBudget').value, cook:$('pCook').value,
+    medical:$('pMedical').value, allergy:$('pAllergy').value, mealTimes:$('pMealTimes').value };
+}
+function fillProfile(p){
+  if(!p) return;
+  $('pAge').value=p.age; $('pGender').value=p.gender; $('pHeight').value=p.height; $('pWeight').value=p.weight;
+  if(p.bf) $('pBF').value=p.bf; $('pActivity').value=p.activity; $('pGoal').value=p.goal; $('pDiet').value=p.diet;
+  $('pBudget').value=p.budget; $('pCook').value=p.cook; $('pMedical').value=p.medical||''; $('pAllergy').value=p.allergy||''; $('pMealTimes').value=p.mealTimes;
+}
+$('saveProfile').onclick = ()=>{ profile = readProfile(); store.set('profile',profile); toast('Profile saved ✓'); refreshAll(); };
+fillProfile(profile);
+
+/* ================= LOG WORKOUT ================= */
+$('saveWorkout').onclick = ()=>{
+  if(!profile){ profile = readProfile(); store.set('profile',profile); }
+  const w = { date:todayStr(), type:$('wType').value, dur:+$('wDur').value||45, dist:+$('wDist').value||null,
+    hr:+$('wHR').value||null, hrmax:+$('wHRmax').value||null, cal:+$('wCal').value||null, elev:+$('wElev').value||0,
+    intensity:segVal('wIntensity'), timeOfDay:segVal('wTime'), temp:+$('wTemp').value||24, hum:+$('wHum').value||55,
+    sweat:segVal('wSweat'), sleep:+$('wSleep').value||7, stress:+$('wStress').value||4, sore:segVal('wSore') };
+  w.load = trainingLoad(w);
+  w.plan = computePlan(w, profile);
+  workouts = workouts.filter(x=>x.date!==w.date); // one per day
+  workouts.push(w); workouts.sort((a,b)=>a.date<b.date?-1:1);
+  store.set('workouts',workouts);
+  toast('Workout analyzed ✓');
+  refreshAll();
+  document.querySelector('#tabs button[data-page="dashboard"]').click();
+};
+
+/* ================= RENDER ================= */
+function ringSet(id, frac, circ){ $(id).style.strokeDashoffset = circ*(1-Math.max(0,Math.min(frac,1))); }
+function scoreColor(s){ return s>=75?'var(--green)': s>=55?'var(--orange)':'var(--red)'; }
+
+function renderDashboard(){
+  const h = new Date().getHours();
+  $('greeting').textContent = h<12? 'Good morning, Ram': h<17? 'Good afternoon, Ram':'Good evening, Ram';
+  const w = workouts[workouts.length-1];
+  if(!w || !profile){ return; }
+  const pl = w.plan;
+  const isToday = w.date===todayStr();
+  $('dashSub').textContent = `${isToday? 'Today':w.date}: ${w.type} · ${w.dur} min · ${w.intensity}${w.dist? ' · '+w.dist+' km':''} · ~${pl.active} kcal burned`;
+  $('scoreVal').textContent = pl.score;
+  const ring = $('scoreRing'); ring.style.stroke = scoreColor(pl.score);
+  ring.style.strokeDashoffset = 402*(1-pl.score/100);
+  const chip = $('scoreChip');
+  chip.textContent = pl.score>=75? 'Well recovered': pl.score>=55? 'Moderate — go easy':'Fatigued — rest up';
+  chip.className = 'chip ' + (pl.score>=75?'good':pl.score>=55?'warn':'bad');
+  $('scoreExplain').textContent = `Driven by ${w.intensity} ${w.type.toLowerCase()} (load ${w.load} AU), ${w.sleep} h sleep, stress ${w.stress}/10 and your recent training. ${pl.nextSession}.`;
+  $('recoveryTimeline').innerHTML = `<div class="stat-row"><span class="k">Full recovery</span><span class="v">~${pl.recHrs} h</span></div>
+    <div class="stat-row"><span class="k">Next hard session</span><span class="v">${pl.nextHard}</span></div>
+    <div class="stat-row"><span class="k">CNS fatigue</span><span class="v">${pl.cns}/100</span></div>
+    <div class="stat-row"><span class="k">Muscle damage</span><span class="v">${pl.damage}</span></div>`;
+  $('calRem').textContent = pl.intake;
+  $('calSub').textContent = 'target intake';
+  $('calDetail').innerHTML = `BMR ${pl.bmrVal} + activity ${pl.neat} + workout ${pl.active} kcal`;
+  ringSet('calRing', .78, 314);
+  $('proVal').textContent = pl.protein; $('proSub').textContent = pl.gkg+' g/kg';
+  $('proDetail').innerHTML = `${pl.proteinPost} g post-workout · ~${pl.proteinMeal} g × 4 meals`;
+  ringSet('proRing', .82, 314);
+  $('hydVal').textContent = pl.totalWater; $('hydSub').textContent = '~'+pl.loss+' L lost';
+  $('hydDetail').innerHTML = `${pl.immediateWater} L now · rest across the day`;
+  ringSet('hydRing', .7, 314);
+  $('recList').innerHTML = recommendations(w, profile, pl).map(r=>`<div class="rec-item"><div class="ic">${r[0]}</div><div>${r[1]}</div></div>`).join('');
+  $('electroList').innerHTML = [['Sodium',pl.na,'mg'],['Potassium',pl.k,'mg'],['Magnesium',pl.mg,'mg'],['Calcium',pl.ca,'mg'],['Chloride',pl.cl,'mg']]
+    .map(e=>`<div class="stat-row"><span class="k">${e[0]}</span><span class="v">~${e[1]} ${e[2]}</span></div>`).join('')
+    + `<p class="tiny mt">${pl.na>1000? 'Use an electrolyte drink or salty recovery meal.':'Normal salted meals cover this.'}</p>`;
+  $('recoveryList').innerHTML = `<div class="stat-row"><span class="k">Glycogen depleted</span><span class="v">~${pl.depleted}%</span></div>
+    <div class="stat-row"><span class="k">Refill time</span><span class="v">~${pl.replHours} h</span></div>
+    <div class="stat-row"><span class="k">Post-workout carbs</span><span class="v">${pl.carbsPost} g</span></div>
+    <div class="stat-row"><span class="k">Tomorrow</span><span class="v" style="font-size:12px;text-align:right">${pl.nextSession}</span></div>`;
+  drawMacro(pl);
+  const ins = insights();
+  $('insightList').innerHTML = ins.length? ins.map(i=>`<div class="rec-item"><div class="ic">💡</div><div>${i}</div></div>`).join('') : '<p class="muted">Insights appear after a few logged workouts.</p>';
+}
+
+function drawMacro(pl){
+  const el = $('macroChart'); if(!el) return;
+  if(charts.macro) charts.macro.destroy();
+  const txt = getComputedStyle(document.body).getPropertyValue('--text2');
+  charts.macro = new Chart(el, { type:'doughnut',
+    data:{ labels:['Protein','Carbs','Fat'], datasets:[{ data:[pl.protein*4, pl.carbs*4, pl.fat*9],
+      backgroundColor:['#ff375f','#0a84ff','#ff9f0a'], borderWidth:0 }]},
+    options:{ cutout:'68%', plugins:{ legend:{ position:'bottom', labels:{ color:txt, boxWidth:10, font:{size:11} } } }, maintainAspectRatio:false }});
+}
+
+function renderPlan(){
+  const w = workouts[workouts.length-1];
+  if(!w||!profile){ return; }
+  const pl = w.plan;
+  $('planSub').textContent = `Based on ${w.date===todayStr()?'today':w.date}: ${w.type}, ${w.dur} min, ${w.intensity} intensity.`;
+  $('planGrid').style.display='grid';
+  const sr = (k,v)=>`<div class="stat-row"><span class="k">${k}</span><span class="v">${v}</span></div>`;
+  $('energyStats').innerHTML = sr('BMR', pl.bmrVal+' kcal')+sr('Daily activity', '+'+pl.neat+' kcal')+sr('Workout', '+'+pl.active+' kcal')+sr('TDEE', pl.tdee+' kcal')+sr('Suggested intake', `<b style="color:var(--accent)">${pl.intake} kcal</b>`);
+  $('energyWhy').textContent = `${profile.bf? 'Katch-McArdle (uses your body-fat %)':'Mifflin-St Jeor'} BMR, plus non-exercise activity and the workout itself. ${pl.goalAdj>0? '+'+pl.goalAdj+' kcal for your goal.': pl.goalAdj<0? pl.goalAdj+' kcal deficit for weight loss — moderate so training quality holds.':'No adjustment — maintenance.'}`;
+  $('proteinStats').innerHTML = sr('Daily total', `<b>${pl.protein} g</b> (${pl.gkg} g/kg)`)+sr('Post-workout', pl.proteinPost+' g within 2 h')+sr('Per meal', '~'+pl.proteinMeal+' g × 4');
+  $('proteinWhy').textContent = `ISSN recommends 1.4–2.2 g/kg for active people. Yours is set by your goal (${$('pGoal').selectedOptions[0].text}) and today's ${w.type.toLowerCase()}. Even distribution across 4 meals maximizes muscle protein synthesis vs. one big serving.`;
+  $('carbStats').innerHTML = sr('Today (training day)', `<b>${pl.carbs} g</b> (${pl.cgkg} g/kg)`)+sr('Immediate recovery', pl.carbsPost+' g in first 2 h')+sr('Rest day', pl.carbsRest+' g');
+  $('carbWhy').textContent = `Carb needs scale with endurance load (3–10 g/kg per ACSM). ${pl.depleted>40? 'Today depleted ~'+pl.depleted+'% of glycogen, so the early window matters — muscle glycogen resynthesis is ~50% faster in the first 2 h.':'Today\'s session was light on glycogen, so timing matters less than the daily total.'}`;
+  $('fatStats').innerHTML = sr('Daily fat', `<b>${pl.fat} g</b>`)+sr('Focus', 'unsaturated > saturated')+sr('Omega-3', '1.5–3 g/day EPA+DHA equivalent');
+  $('fatWhy').textContent = `Minimum 0.8 g/kg to support hormones. Omega-3s (fatty fish, or flax/chia/walnuts ${['veg','indianveg','vegan'].includes(profile.diet)?'for your vegetarian diet':''}) reduce exercise-induced inflammation and support recovery.`;
+  $('hydStats').innerHTML = sr('Estimated sweat loss', pl.loss+' L')+sr('Immediately after', `<b>${pl.immediateWater} L</b>`)+sr('Next 4 hours', (pl.replace-pl.immediateWater).toFixed(1)+' L, steady sips')+sr('Total today', `<b>${pl.totalWater} L</b>`)+`<p class="tiny mt">Replace ~150% of losses — urine should be pale straw by evening.</p>`;
+  $('electroStats').innerHTML = sr('Sodium', '~'+pl.na+' mg')+sr('Potassium', '~'+pl.k+' mg')+sr('Magnesium', '~'+pl.mg+' mg')+sr('Calcium', '~'+pl.ca+' mg')+sr('Chloride', '~'+pl.cl+' mg')+`<p class="tiny mt">${pl.na>1000? '⚠️ High sodium loss — electrolyte drink (e.g. ORS/electrolyte mix) or salty foods (pickle, salted chaas, soup) recommended.':'Covered by normally salted meals + potassium-rich foods (banana, coconut water, potato).'}</p>`;
+  const micros = [['Iron','ragi, spinach, rajma, dates'+(profile.diet==='nonveg'?', lean red meat':'')],['Vitamin D','sunlight 15 min, fortified milk, mushrooms'+(profile.diet==='nonveg'?', fatty fish':'')],['B12','dairy, fortified foods'+(profile.diet==='nonveg'?', eggs, fish':' (consider supplement if vegan)')],['Vitamin C','amla, citrus, guava, capsicum'],['Calcium','dairy, ragi, sesame, tofu'],['Zinc','pumpkin seeds, chana, cashews'],['Magnesium','nuts, whole grains, dark leafy greens'],['Potassium','banana, coconut water, potato, dal']];
+  $('microGrid').innerHTML = micros.map(m=>`<div class="p"><b>${m[0]}</b><span class="tiny">${m[1]}</span></div>`).join('');
+  $('glycoStats').innerHTML = sr('Depleted', `<b>~${pl.depleted}%</b>`)+sr('Refill time', '~'+pl.replHours+' h with adequate carbs')+sr('Optimal refill rate', '1.0–1.2 g/kg/h for first 4 h')+`<div class="bar"><i style="width:${pl.depleted}%;background:linear-gradient(90deg,var(--orange),var(--red))"></i></div>`;
+  $('damageStats').innerHTML = `<div class="big" style="color:${pl.damage==='High'?'var(--red)':pl.damage==='Moderate'?'var(--orange)':'var(--green)'}">${pl.damage}</div><p class="muted mt">${pl.dmgWhy}</p>`;
+  $('fatigueStats').innerHTML = sr('CNS fatigue', `<b>${pl.cns}/100</b>`)+sr('Full recovery', '~'+pl.recHrs+' h')+sr('Next hard session', pl.nextHard)+`<p class="muted mt"><b>Suggested next session:</b> ${pl.nextSession}</p>`;
+}
+
+/* ================= MEALS ================= */
+let currentMeals = [];
+const SLOTNAMES = {pw:'Post-workout', bf:'Breakfast', lu:'Lunch', sn:'Snack', di:'Dinner', bt:'Bedtime snack'};
+function renderMeals(){
+  const cuisine = segVal('cuisineSeg')||'indian';
+  const diet = profile? profile.diet : 'indianveg';
+  currentMeals = pickMeals(cuisine, diet);
+  const tot = currentMeals.reduce((s,m)=>({cal:s.cal+m.cal,p:s.p+m.p,c:s.c+m.c,f:s.f+m.f}),{cal:0,p:0,c:0,f:0});
+  const w = workouts[workouts.length-1];
+  const target = w? w.plan.intake : null;
+  $('mealGrid').innerHTML = currentMeals.map(m=>`
+    <div class="meal-card"><div class="head"><div><div class="slot">${SLOTNAMES[m.slot]}</div><div class="name">${m.n}</div></div><span class="chip">${m.t} min</span></div>
+      <div class="macros"><span>${m.cal} kcal</span><span>P ${m.p}g</span><span>C ${m.c}g</span><span>F ${m.f}g</span><span>Fiber ${m.fb}g</span></div>
+      <p class="tiny mt" style="margin-top:8px">⚡ ${m.el} &nbsp;·&nbsp; 🌿 ${m.mi}</p></div>`).join('')
+    + `<div class="card" style="grid-column:1/-1"><h3>Day total <span class="sub">${target? 'target '+target+' kcal':''}</span></h3>
+       <div class="macros"><span><b>${tot.cal}</b> kcal</span><span>P <b>${tot.p}</b>g</span><span>C <b>${tot.c}</b>g</span><span>F <b>${tot.f}</b>g</span></div>
+       ${target? `<p class="tiny mt">${Math.abs(tot.cal-target)<150? '✓ Nicely matched to today\'s target.': tot.cal<target? 'About '+(target-tot.cal)+' kcal under target — add a snack or larger portions.':'About '+(tot.cal-target)+' kcal over — trim portions slightly.'}</p>`:''}</div>`;
+  $('shopCard').style.display='none';
+}
+$('regenMeals').onclick = renderMeals;
+$('shopBtn').onclick = ()=>{
+  const items = [...new Set(currentMeals.flatMap(m=>m.ing))].sort();
+  $('shopList').innerHTML = items.map(i=>`<span class="chip" style="margin:3px 4px 3px 0">${i}</span>`).join('');
+  $('shopCard').style.display='block';
+  $('shopCard').scrollIntoView({behavior:'smooth'});
+};
+
+/* ================= CHAT ================= */
+function addMsg(txt, who){ const d=document.createElement('div'); d.className='msg '+who; d.textContent=txt; $('chatLog').appendChild(d); $('chatLog').scrollTop=$('chatLog').scrollHeight; }
+function sendChat(msg){ if(!msg.trim()) return; addMsg(msg,'user'); setTimeout(()=>addMsg(chatReply(msg),'bot'), 350); }
+$('chatSend').onclick = ()=>{ sendChat($('chatInput').value); $('chatInput').value=''; };
+$('chatInput').addEventListener('keydown',e=>{ if(e.key==='Enter'){ sendChat(e.target.value); e.target.value=''; }});
+$('chatSuggest').addEventListener('click',e=>{ if(e.target.tagName==='BUTTON') sendChat(e.target.textContent); });
+
+/* ================= TRENDS ================= */
+function chartOpts(){
+  const txt = getComputedStyle(document.body).getPropertyValue('--text3');
+  const grid = getComputedStyle(document.body).getPropertyValue('--ring-track');
+  return { maintainAspectRatio:false, plugins:{legend:{display:false}},
+    scales:{ x:{ ticks:{color:txt,font:{size:10.5}}, grid:{color:'transparent'} }, y:{ ticks:{color:txt,font:{size:10.5}}, grid:{color:grid} } } };
+}
+function renderTrends(){
+  const last = workouts.slice(-7);
+  if(!last.length) return;
+  const labels = last.map(w=>w.date.slice(5));
+  const mk = (id, cfg)=>{ if(charts[id]) charts[id].destroy(); charts[id] = new Chart($(id), cfg); };
+  mk('loadChart', { type:'bar', data:{labels, datasets:[{data:last.map(w=>w.load), backgroundColor:last.map(w=>['hard','race'].includes(w.intensity)?'#ff9f0a':'#0a84ff'), borderRadius:8}]}, options:chartOpts() });
+  mk('recChart', { type:'line', data:{labels, datasets:[{data:last.map(w=>w.plan.score), borderColor:'#30d158', backgroundColor:'rgba(48,209,88,.12)', fill:true, tension:.4, pointRadius:4}]}, options:{...chartOpts(), scales:{...chartOpts().scales, y:{...chartOpts().scales.y, min:0, max:100}}} });
+  mk('calChart', { type:'bar', data:{labels, datasets:[
+    {label:'Burned', data:last.map(w=>w.plan.tdee), backgroundColor:'#ff375f', borderRadius:6},
+    {label:'Target intake', data:last.map(w=>w.plan.intake), backgroundColor:'#5e5ce6', borderRadius:6}]},
+    options:{...chartOpts(), plugins:{legend:{display:true, labels:{color:getComputedStyle(document.body).getPropertyValue('--text2'), boxWidth:10, font:{size:11}}}}} });
+  const wts = store.get('weights', null) || last.map((w,i)=>+(profile.weight + (last.length-1-i)*0.08).toFixed(1)).reverse();
+  mk('wtChart', { type:'line', data:{labels, datasets:[{data:wts.slice(-7), borderColor:'#40c8e0', backgroundColor:'rgba(64,200,224,.1)', fill:true, tension:.4, pointRadius:4}]}, options:chartOpts() });
+}
+
+/* ================= DEMO DATA ================= */
+$('demoBtn').onclick = ()=>{
+  profile = profile || readProfile();
+  store.set('profile', profile); fillProfile(profile);
+  const days = [
+    {off:6, type:'Running', dur:50, dist:8.2, intensity:'moderate', sweat:'moderate', sleep:7.5, stress:3, sore:'none', temp:26, hum:60, hr:148},
+    {off:5, type:'Strength Training', dur:55, intensity:'hard', sweat:'moderate', sleep:7, stress:4, sore:'mild', temp:24, hum:50, hr:128},
+    {off:4, type:'Yoga', dur:40, intensity:'easy', sweat:'light', sleep:8, stress:2, sore:'moderate', temp:24, hum:50, hr:95},
+    {off:3, type:'Running', dur:75, dist:12.5, intensity:'hard', sweat:'heavy', sleep:6.5, stress:5, sore:'mild', temp:29, hum:70, hr:158, elev:120},
+    {off:2, type:'Cycling', dur:60, dist:22, intensity:'moderate', sweat:'moderate', sleep:7, stress:4, sore:'moderate', temp:27, hum:65, hr:138},
+    {off:1, type:'HIIT', dur:35, intensity:'hard', sweat:'heavy', sleep:6, stress:6, sore:'mild', temp:25, hum:55, hr:162},
+    {off:0, type:'Running', dur:45, dist:7, intensity:'easy', sweat:'moderate', sleep:7.5, stress:3, sore:'mild', temp:26, hum:60, hr:132}
+  ];
+  workouts = days.map(d=>{
+    const dt = new Date(); dt.setDate(dt.getDate()-d.off);
+    const w = { date:dt.toISOString().slice(0,10), type:d.type, dur:d.dur, dist:d.dist||null, hr:d.hr||null, hrmax:null, cal:null,
+      elev:d.elev||0, intensity:d.intensity, timeOfDay:'morning', temp:d.temp, hum:d.hum, sweat:d.sweat, sleep:d.sleep, stress:d.stress, sore:d.sore };
+    w.load = trainingLoad(w); w.plan = computePlan(w, profile); return w;
+  });
+  store.set('workouts', workouts);
+  toast('Demo week loaded ✓');
+  refreshAll();
+};
+
+/* ================= BOOT ================= */
+function refreshAll(){ renderDashboard(); renderPlan(); if($('mealGrid').children.length||$('page-meals').classList.contains('visible')) renderMeals(); if($('page-trends').classList.contains('visible')) renderTrends(); }
+window.addEventListener('load', ()=>{ if(workouts.length&&profile) refreshAll(); });
+</script>
+</body>
+</html>
