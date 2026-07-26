@@ -154,6 +154,7 @@ details.exp p{margin-top:6px}
 <section class="page visible" id="page-dashboard">
   <h2 class="pagetitle" id="greeting">Good morning</h2>
   <p class="pagesub" id="dashSub">Log today's workout to generate your recovery plan.</p>
+  <div class="card" style="padding:12px 16px;margin-bottom:16px"><p class="tiny">🔒 <b>Session-only:</b> everything you enter (profile, workouts, Oura data) lives only in this browser session and is erased when you close the tab. Nothing is saved to a server, retained, or shared with anyone.</p></div>
   <div class="grid g3">
     <div class="card" style="grid-column:1/-1">
       <div class="row" style="flex-wrap:wrap;gap:18px">
@@ -316,7 +317,7 @@ details.exp p{margin-top:6px}
     <div class="card"><h3>Weight Trend</h3><div class="chart-h"><canvas id="wtChart"></canvas></div></div>
   </div>
   <div class="card mt"><h3>Integrations <span class="sub">designed for</span></h3>
-    <div class="integr"><span> Apple Health</span><span>Google Fit</span><span>Garmin</span><span>Coros</span><span>Fitbit</span><span>Polar</span><span>Whoop</span><span>Oura</span><span>Strava</span><span>TrainingPeaks</span><span>CSV Upload</span></div>
+    <div class="integr"><span> Apple Health</span><span>Google Fit</span><span>Garmin</span><span>Coros</span><span>Fitbit</span><span>Polar</span><span>Whoop</span><span>Oura</span><span>Strava</span><span>TrainingPeaks</span><span>CSV Upload</span></div><div id="ouraPanel" class="mt"></div>
   </div>
 </section>
 
@@ -356,7 +357,7 @@ details.exp p{margin-top:6px}
       </div>
       <div class="field"><label>Preferred meal times</label><input id="pMealTimes" value="8:00, 13:00, 17:00, 20:00"></div>
       <button class="btn primary" id="saveProfile" style="width:100%">Save Profile</button>
-      <p class="tiny" style="margin-top:10px">Everything is stored locally on your device. This app provides general sports-nutrition guidance, not medical advice.</p>
+      <p class="tiny" style="margin-top:10px">All data is session-only: kept in this browser tab and erased when you close it — never stored on a server or shared. This app provides general sports-nutrition guidance, not medical advice.</p>
     </div>
   </div>
 </section>
@@ -366,9 +367,12 @@ details.exp p{margin-top:6px}
 <div class="toast" id="toast"></div>
 <script>
 /* ================= STATE ================= */
+/* SESSION-ONLY STORAGE: all app data (profile, workouts, Oura data) lives in
+   sessionStorage — it exists only for this browser tab/session and is cleared
+   when the tab closes. Nothing is retained, stored on a server, or shared. */
 const store = {
-  get(k, d){ try{ const v = localStorage.getItem('rc_'+k); return v? JSON.parse(v): d; }catch(e){ return d; } },
-  set(k, v){ try{ localStorage.setItem('rc_'+k, JSON.stringify(v)); }catch(e){} }
+  get(k, d){ try{ const v = sessionStorage.getItem('rc_'+k); return v? JSON.parse(v): d; }catch(e){ return d; } },
+  set(k, v){ try{ sessionStorage.setItem('rc_'+k, JSON.stringify(v)); }catch(e){} }
 };
 let profile = store.get('profile', null);
 let workouts = store.get('workouts', []);   // [{date, type, dur, dist, hr, hrmax, cal, elev, intensity, timeOfDay, temp, hum, sweat, sleep, stress, sore, load, plan}]
@@ -918,6 +922,143 @@ $('demoBtn').onclick = ()=>{
 /* ================= BOOT ================= */
 function refreshAll(){ renderDashboard(); renderPlan(); if($('mealGrid').children.length||$('page-meals').classList.contains('visible')) renderMeals(); if($('page-trends').classList.contains('visible')) renderTrends(); }
 window.addEventListener('load', ()=>{ if(workouts.length&&profile) refreshAll(); });
+</script>
+<script>
+/* ============ OURA INTEGRATION ============ */
+/* Session-only storage: Oura credentials & health data live in sessionStorage,
+   cleared when the tab closes. Never persisted, never sent anywhere except api.ouraring.com. */
+const sstore = {
+  get(k,d){ try{ const v = sessionStorage.getItem('rc_'+k); return v? JSON.parse(v): d; }catch(e){ return d; } },
+  set(k,v){ try{ if(v===null||v===undefined) sessionStorage.removeItem('rc_'+k); else sessionStorage.setItem('rc_'+k, JSON.stringify(v)); }catch(e){} }
+};
+const OURA = {
+  get clientId(){ return sstore.get('oura_client_id',''); },
+  set clientId(v){ sstore.set('oura_client_id', v); },
+  get auth(){ return sstore.get('oura_auth', null); },
+  set auth(v){ sstore.set('oura_auth', v); }
+};
+const OURA_TYPE = {running:'Running', walking:'Walking', cycling:'Cycling', biking:'Cycling',
+  strength_training:'Strength Training', weightlifting:'Strength Training', hiit:'HIIT',
+  swimming:'Swimming', hiking:'Hiking', tennis:'Tennis', cricket:'Cricket', yoga:'Yoga', crossfit:'CrossFit'};
+
+function ouraConnected(){ const a = OURA.auth; return !!(a && a.expires_at > Date.now()); }
+
+/* Step 2: send user to Oura's authorize page (client-side flow, no secret needed) */
+function ouraConnect(){
+  let cid = OURA.clientId;
+  if(!cid){
+    cid = prompt('Enter your Oura app Client ID\n(create one free at cloud.ouraring.com/oauth/applications — set the redirect URI to this page URL):');
+    if(!cid) return;
+    OURA.clientId = cid.trim();
+  }
+  const state = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  sstore.set('oura_state', state);
+  const redirect = location.origin + location.pathname;
+  location.href = 'https://cloud.ouraring.com/oauth/authorize?response_type=token'
+    + '&client_id=' + encodeURIComponent(OURA.clientId)
+    + '&redirect_uri=' + encodeURIComponent(redirect)
+    + '&scope=' + encodeURIComponent('daily heartrate workout personal')
+    + '&state=' + state;
+}
+
+/* Step 3: capture #access_token when Oura redirects back */
+(function captureOuraToken(){
+  if(!location.hash.includes('access_token')) return;
+  const h = new URLSearchParams(location.hash.slice(1));
+  const token = h.get('access_token');
+  if(!token) return;
+  if(h.get('state') && h.get('state') !== sstore.get('oura_state','')){ console.warn('Oura state mismatch — ignoring token'); return; }
+  OURA.auth = { token, expires_at: Date.now() + ((+h.get('expires_in')||2592000)*1000), scope: h.get('scope')||'' };
+  history.replaceState(null, '', location.pathname + location.search);
+  setTimeout(()=>toast('Oura connected ✓'), 400);
+})();
+
+/* Step 4: authenticated fetch against the v2 API */
+async function ouraFetch(path, params){
+  const a = OURA.auth;
+  if(!a || a.expires_at < Date.now()) throw new Error('Oura token expired — please reconnect');
+  const qs = params? '?'+new URLSearchParams(params).toString() : '';
+  const res = await fetch('https://api.ouraring.com/v2/usercollection/'+path+qs, { headers:{ Authorization:'Bearer '+a.token } });
+  if(res.status===401){ OURA.auth = null; renderOura(); throw new Error('Oura session expired — reconnect'); }
+  if(!res.ok) throw new Error('Oura API error '+res.status);
+  return res.json();
+}
+
+/* Steps 4–5: pull last 7 days and map into the app */
+const ouraDay = d=>d.toISOString().slice(0,10);
+async function ouraSync(){
+  try{
+    toast('Syncing with Oura…');
+    const range = { start_date: ouraDay(new Date(Date.now()-7*864e5)), end_date: ouraDay(new Date()) };
+    const [dSleep, sleep, readiness, wres] = await Promise.all([
+      ouraFetch('daily_sleep', range),
+      ouraFetch('sleep', range),
+      ouraFetch('daily_readiness', range),
+      ouraFetch('workout', range)
+    ]);
+    const ls = (sleep.data||[]).slice(-1)[0];
+    const lr = (readiness.data||[]).slice(-1)[0];
+    const d = {
+      synced_at: Date.now(),
+      sleepHrs: ls && ls.total_sleep_duration? +(ls.total_sleep_duration/3600).toFixed(1) : null,
+      hrv: ls? (ls.average_hrv ?? null) : null,
+      rhr: ls? (ls.lowest_heart_rate ?? null) : null,
+      readiness: lr? (lr.score ?? null) : null,
+      sleepScore: ((dSleep.data||[]).slice(-1)[0]||{}).score ?? null,
+      workouts: (wres.data||[]).slice(-5).reverse()
+    };
+    sstore.set('oura_data', d);
+    if(d.sleepHrs) $('wSleep').value = d.sleepHrs;   // auto-fill sleep in Log form
+    renderOura();
+    toast('Oura synced ✓');
+  }catch(e){ toast(e.message); }
+}
+
+/* Step 5: one-click import of an Oura-detected workout into the Log form */
+function ouraImportWorkout(i){
+  const d = sstore.get('oura_data', null); if(!d || !d.workouts[i]) return;
+  const w = d.workouts[i];
+  $('wType').value = OURA_TYPE[w.activity] || 'Mixed';
+  if(w.start_datetime && w.end_datetime) $('wDur').value = Math.max(Math.round((new Date(w.end_datetime)-new Date(w.start_datetime))/60000), 5);
+  if(w.distance) $('wDist').value = +(w.distance/1000).toFixed(1);
+  if(w.calories) $('wCal').value = Math.round(w.calories);
+  const map = {easy:'easy', moderate:'moderate', hard:'hard'};
+  const v = map[w.intensity] || 'moderate';
+  $('wIntensity').querySelectorAll('button').forEach(b=>b.classList.toggle('on', b.dataset.v===v));
+  if(d.sleepHrs) $('wSleep').value = d.sleepHrs;
+  document.querySelector('#tabs button[data-page="log"]').click();
+  toast('Imported from Oura — add conditions & save');
+}
+
+/* Step 6: UI panel (Trends tab) with connect / sync / status / import */
+function renderOura(){
+  const el = $('ouraPanel'); if(!el) return;
+  if(!ouraConnected()){
+    el.innerHTML = '<button class="btn primary" onclick="ouraConnect()">Connect Oura Ring</button>'
+      + '<p class="tiny" style="margin-top:8px">Pulls your sleep, HRV, resting heart rate, readiness and auto-detected workouts. One-time setup: create a free developer app at cloud.ouraring.com/oauth/applications with this page as the redirect URI, then paste its Client ID when asked. Your Oura token and health data are kept only for this browser session (cleared when the tab closes) and are sent nowhere except Oura\'s own API.</p>';
+    return;
+  }
+  const d = sstore.get('oura_data', null);
+  let html = '<div class="row" style="flex-wrap:wrap;gap:8px"><span class="chip good">● Oura connected</span>'
+    + '<button class="btn ghost" onclick="ouraSync()">↻ Sync last 7 days</button>'
+    + '<button class="btn ghost" onclick="OURA.auth=null;renderOura();toast(\'Oura disconnected\')">Disconnect</button></div>';
+  if(d){
+    html += '<div class="pill-grid mt">'
+      + '<div class="p"><b>'+(d.sleepHrs ?? '–')+' h</b><span class="tiny">last night sleep</span></div>'
+      + '<div class="p"><b>'+(d.readiness ?? '–')+'</b><span class="tiny">readiness score</span></div>'
+      + '<div class="p"><b>'+(d.sleepScore ?? '–')+'</b><span class="tiny">sleep score</span></div>'
+      + '<div class="p"><b>'+(d.hrv ?? '–')+' ms</b><span class="tiny">avg HRV</span></div>'
+      + '<div class="p"><b>'+(d.rhr ?? '–')+' bpm</b><span class="tiny">lowest HR</span></div></div>';
+    if(d.workouts && d.workouts.length){
+      html += '<h3 class="mt">Recent Oura workouts</h3>' + d.workouts.map(function(w,i){
+        return '<div class="stat-row"><span class="k">'+(w.day||'')+' · '+(OURA_TYPE[w.activity]||w.activity||'workout')+'</span>'
+          + '<button class="btn ghost" style="padding:6px 12px;font-size:12px" onclick="ouraImportWorkout('+i+')">Import →</button></div>';
+      }).join('');
+    }
+  }
+  el.innerHTML = html;
+}
+renderOura();
 </script>
 </body>
 </html>

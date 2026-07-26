@@ -18,7 +18,7 @@ An AI workout recovery & nutrition planner. Log a workout and get a complete, pe
 
 ## Privacy
 
-All data (profile, workouts) is stored **locally in your browser** (localStorage). Nothing is sent to any server, and no accounts are required. Each visitor sees only their own data.
+**Session-only by design.** All data — profile, workouts, and Oura integration data — lives only in your browser session (sessionStorage) and is erased when you close the tab. Nothing is sent to or stored on any server, no accounts exist, and no data is retained or shared across users or sessions. The optional Oura connection talks directly from your browser to Oura's API and its token is likewise session-only.
 
 ## Running locally
 
