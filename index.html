@@ -978,7 +978,8 @@ async function ouraFetch(path, params){
   const a = OURA.auth;
   if(!a || a.expires_at < Date.now()) throw new Error('Oura token expired — please reconnect');
   const qs = params? '?'+new URLSearchParams(params).toString() : '';
-  const res = await fetch('https://api.ouraring.com/v2/usercollection/'+path+qs, { headers:{ Authorization:'Bearer '+a.token } });
+  const base = sstore.get('oura_proxy','') || 'https://api.ouraring.com';
+  const res = await fetch(base+'/v2/usercollection/'+path+qs, { headers:{ Authorization:'Bearer '+a.token } });
   if(res.status===401){ OURA.auth = null; renderOura(); throw new Error('Oura session expired — reconnect'); }
   if(!res.ok) throw new Error('Oura API error '+res.status);
   return res.json();
@@ -1011,7 +1012,15 @@ async function ouraSync(){
     if(d.sleepHrs) $('wSleep').value = d.sleepHrs;   // auto-fill sleep in Log form
     renderOura();
     toast('Oura synced ✓');
-  }catch(e){ toast(e.message); }
+  }catch(e){
+    if(String(e).includes('Failed to fetch')){
+      const cur = sstore.get('oura_proxy','');
+      const p = prompt((cur? 'The relay at '+cur+' did not respond. ' : 'Your browser blocked direct calls to Oura (CORS \u2014 an Oura API limitation, not a bug in this app). ')
+        + 'Fix (~2 min, free): deploy the oura-proxy-worker.js file from this project\u2019s GitHub repo to Cloudflare Workers, then paste the worker URL here:', cur);
+      if(p && p.trim()){ sstore.set('oura_proxy', p.trim().replace(/\/+$/,'')); return ouraSync(); }
+      toast('Sync needs the relay \u2014 see README on GitHub');
+    } else toast(e.message);
+  }
 }
 
 /* Step 5: one-click import of an Oura-detected workout into the Log form */

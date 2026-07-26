@@ -20,6 +20,10 @@ An AI workout recovery & nutrition planner. Log a workout and get a complete, pe
 
 **Session-only by design.** All data — profile, workouts, and Oura integration data — lives only in your browser session (sessionStorage) and is erased when you close the tab. Nothing is sent to or stored on any server, no accounts exist, and no data is retained or shared across users or sessions. The optional Oura connection talks directly from your browser to Oura's API and its token is likewise session-only.
 
+## Oura integration note (CORS relay)
+
+Browsers block direct JavaScript calls to `api.ouraring.com` because Oura's API doesn't send CORS headers. To sync Oura data, deploy the included `oura-proxy-worker.js` to [Cloudflare Workers](https://workers.cloudflare.com) (free, ~2 minutes — instructions are at the top of the file) and paste the worker URL into the app when prompted. The relay is stateless: it forwards requests only to Oura's API, adds the CORS header, and stores/logs nothing.
+
 ## Running locally
 
 Just open `index.html` in any modern browser. No build step, no dependencies beyond Chart.js loaded from CDN.
