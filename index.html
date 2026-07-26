@@ -291,7 +291,7 @@ details.exp p{margin-top:6px}
   <p class="pagesub">Answers use today's actual workout, targets and recovery state.</p>
   <div class="card chat-box">
     <div class="chat-log" id="chatLog">
-      <div class="msg bot">Hi Ram 👋 I'm your recovery coach. Ask me anything — what to eat tonight, whether pizza is okay, if you can run tomorrow…</div>
+      <div class="msg bot">Hi 👋 I'm your recovery coach. Ask me anything — what to eat tonight, whether pizza is okay, if you can run tomorrow…</div>
     </div>
     <div class="suggest" id="chatSuggest">
       <button>What should I eat tonight?</button><button>Is pizza okay today?</button>
@@ -761,7 +761,7 @@ function scoreColor(s){ return s>=75?'var(--green)': s>=55?'var(--orange)':'var(
 
 function renderDashboard(){
   const h = new Date().getHours();
-  $('greeting').textContent = h<12? 'Good morning, Ram': h<17? 'Good afternoon, Ram':'Good evening, Ram';
+  $('greeting').textContent = h<12? 'Good morning': h<17? 'Good afternoon':'Good evening';
   const w = workouts[workouts.length-1];
   if(!w || !profile){ return; }
   const pl = w.plan;
