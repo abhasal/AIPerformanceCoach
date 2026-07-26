@@ -944,13 +944,10 @@ const OURA_TYPE = {running:'Running', walking:'Walking', cycling:'Cycling', biki
 function ouraConnected(){ const a = OURA.auth; return !!(a && a.expires_at > Date.now()); }
 
 /* Step 2: send user to Oura's authorize page (client-side flow, no secret needed) */
+const OURA_DEFAULT_CLIENT_ID = '54cfa49d-db37-40bb-ad4d-8a19bc7e35ba'; // public app identifier
 function ouraConnect(){
-  let cid = OURA.clientId;
-  if(!cid){
-    cid = prompt('Enter your Oura app Client ID\n(create one free at cloud.ouraring.com/oauth/applications — set the redirect URI to this page URL):');
-    if(!cid) return;
-    OURA.clientId = cid.trim();
-  }
+  let cid = OURA.clientId || OURA_DEFAULT_CLIENT_ID;
+  OURA.clientId = cid;
   const state = Math.random().toString(36).slice(2) + Date.now().toString(36);
   sstore.set('oura_state', state);
   const redirect = location.origin + location.pathname;
